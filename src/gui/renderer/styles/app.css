@@ -1172,6 +1172,63 @@ kbd {
     white-space: pre-wrap;
 }
 
+/* ---- Import d'un skill (.skill / .md) ---- */
+
+.dialog.skill-import {
+    width: min(640px, 92vw);
+    max-height: 85vh;
+    overflow: auto;
+}
+
+.dialog .skill-notes,
+.dialog .skill-files {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12px;
+}
+
+.dialog .skill-notes {
+    color: var(--text-secondary);
+}
+
+.dialog .skill-files {
+    max-height: 20vh;
+    overflow: auto;
+    padding: 6px 10px;
+    border-radius: var(--radius);
+    box-shadow: inset 0 0 0 1px var(--edge);
+    font-family: var(--mono);
+}
+
+.dialog .skill-files li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.dialog .skill-files li span:first-child {
+    overflow-wrap: anywhere;
+}
+
+.dialog .skill-files li span:last-child {
+    flex: none;
+    color: var(--text-secondary);
+}
+
+.dialog .skill-body {
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    background: var(--code-bg);
+    font-family: var(--mono);
+    font-size: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 30vh;
+    overflow: auto;
+}
+
 /* ---- Accueil (aucun dossier ouvert) ---- */
 
 .main.home-main {

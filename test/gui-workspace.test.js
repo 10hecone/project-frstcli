@@ -2,6 +2,8 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const Module = require("node:module");
 
@@ -12,7 +14,7 @@ const { CHANNELS } = require("../src/gui/channels");
 
 /** Workspace avec toutes ses dépendances simulées : aucun réseau, aucun Electron. */
 function setup({ routes = () => ({}), running = false, uploads = null } = {}) {
-    const calls = { requests: [], dispatched: [], cleared: 0, refreshed: 0, resets: 0, conversations: [], switched: [], saved: undefined };
+    const calls = { requests: [], dispatched: [], skillUploads: [], cleared: 0, refreshed: 0, resets: 0, conversations: [], switched: [], saved: undefined };
     const state = { workspace: path.join("dev", "projet"), model: 7, chatIds: {}, frProject: null, pendingFiles: ["ancien"] };
     const stateModule = {
         state,
@@ -33,6 +35,10 @@ function setup({ routes = () => ({}), running = false, uploads = null } = {}) {
         },
         async uploadFile(filePath) {
             return uploads(filePath);
+        },
+        async uploadSkill(folder, files) {
+            calls.skillUploads.push({ folder, files });
+            return { id: "sk1", name: folder, description: "Résumé" };
         }
     };
     const backend = {
@@ -500,4 +506,44 @@ test("client : méthodes d'espace de travail complétées hors ligne", async () 
     const offline = client.createOfflineClient();
     assert.equal(client.withWorkspace(offline), offline);
     assert.deepEqual((await offline.listSkills()).skills, []);
+});
+
+test("workspace : un skill .md est lu, aperçu puis publié sur France Student", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "frst-skill-ws-"));
+    try {
+        const file = path.join(dir, "Mes Maths.md");
+        fs.writeFileSync(file, "# Maths\n\nAide à réviser les dérivées.\n");
+        const { workspace, calls } = setup();
+
+        const preview = await workspace.previewSkill(file);
+        assert.equal(preview.ok, true);
+        assert.equal(preview.preview.name, "mes-maths");
+        assert.equal(calls.skillUploads.length, 0);
+
+        const result = await workspace.installSkill(preview.token);
+        assert.equal(result.ok, true);
+        assert.equal(calls.skillUploads.length, 1);
+        assert.equal(calls.skillUploads[0].folder, "mes-maths");
+        assert.deepEqual(calls.skillUploads[0].files.map((item) => item.path), ["SKILL.md"]);
+
+        assert.equal((await workspace.previewSkill(path.join(dir, "absent.md"))).ok, false);
+        assert.deepEqual(workspace.cancelSkill("jeton"), { ok: true });
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test("format : temps relatifs, nombres et libellés de limites", () => {
+    const format = loadRendererModule("lib/format.js");
+    const now = Date.parse("2026-11-14T12:00:00Z");
+    assert.equal(format.relativeTime("2026-11-14T11:59:30Z", now), "à l’instant");
+    assert.equal(format.relativeTime("2026-11-14T11:55:00Z", now), "il y a 5 min");
+    assert.equal(format.relativeTime("2026-11-13T12:00:00Z", now), "hier");
+    assert.equal(format.relativeTime("pas une date", now), "");
+    assert.equal(format.resetTime("2026-11-14T15:00:00Z", now), "dans 3 h");
+    assert.equal(format.resetTime("2026-11-14T11:00:00Z", now), "maintenant");
+    assert.equal(format.percent(140), 100);
+    assert.equal(format.percent("x"), null);
+    assert.equal(format.bytes(2048), "2 Ko");
+    assert.equal(format.limitLabel({ type: "chat", bucket: "day" }), "Messages par jour");
 });

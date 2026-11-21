@@ -89,6 +89,24 @@ function registerIpc(win, { onExit = null, initialFolder = null } = {}) {
         return { ...uploaded, cancelled: false };
     }
 
+    /**
+     * Choix d'un skill (.skill ou .md) puis lecture locale : { ok, token, preview } ou { cancelled } ou
+     * { ok: false, reason }. Rien n'est envoyé avant la confirmation (SKILL_INSTALL).
+     */
+    async function pickSkill() {
+        const result = await dialog.showOpenDialog(win, {
+            title: "Importer un skill",
+            buttonLabel: "Importer",
+            properties: ["openFile"],
+            filters: [
+                { name: "Skills (.skill, .md)", extensions: ["skill", "md"] },
+                { name: "Tous les fichiers", extensions: ["*"] }
+            ]
+        });
+        if (result.canceled || !result.filePaths.length) return { ok: false, cancelled: true };
+        return workspace.previewSkill(result.filePaths[0]);
+    }
+
     /** Sélecteur de dossier natif puis ouverture : { ok, path } ou { needsTrust, path, message } ou { cancelled }. */
     async function pickFolder() {
         const result = await dialog.showOpenDialog(win, {
@@ -170,6 +188,9 @@ function registerIpc(win, { onExit = null, initialFolder = null } = {}) {
         [CHANNELS.USAGE]: () => workspace.usage(),
         [CHANNELS.SKILLS]: () => workspace.listSkills(),
         [CHANNELS.TOGGLE_SKILL]: (id, enabled, shared) => workspace.toggleSkill(id, enabled, shared),
+        [CHANNELS.SKILL_PICK]: () => pickSkill(),
+        [CHANNELS.SKILL_INSTALL]: (token) => workspace.installSkill(token),
+        [CHANNELS.SKILL_CANCEL]: (token) => workspace.cancelSkill(token),
         [CHANNELS.SET_MODEL]: (id) => workspace.setModel(id),
         [CHANNELS.PICK_FILES]: () => pickFiles(),
         [CHANNELS.PASTE_IMAGE]: (data, mime) => workspace.uploadImage(data, mime),

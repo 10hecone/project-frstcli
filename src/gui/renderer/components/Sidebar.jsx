@@ -62,6 +62,13 @@ export function Sidebar({ id, view = "threads", open = true, workspace, status =
         return result;
     };
 
+    // Import d'un skill : un choix de fichier annulé n'est pas une erreur, donc pas de toast.
+    const skillImportBusy = Boolean(workspace.skillImport) && workspace.skillImport.phase !== "idle";
+    const importSkillFile = async () => {
+        const result = await workspace.importSkill();
+        return result && result.cancelled ? { ok: true } : result;
+    };
+
     const busyReason = busy ? BUSY_REASON : undefined;
     const title = VIEW_TITLES[view] || VIEW_TITLES.threads;
 
@@ -72,7 +79,8 @@ export function Sidebar({ id, view = "threads", open = true, workspace, status =
                     <h2 className="sidebar-title">{title}</h2>
                     {view === "skills" ? (
                         <p className="panel-hint">
-                            Tape <kbd>$</kbd> dans la barre de chat pour mentionner un skill.
+                            Tape <kbd>$</kbd> dans la barre de chat pour mentionner un skill. Importe un fichier{" "}
+                            <kbd>.skill</kbd> ou <kbd>.md</kbd> pour le publier sur France Student.
                         </p>
                     ) : view === "mcp" ? (
                         <p className="panel-hint">
@@ -134,6 +142,8 @@ export function Sidebar({ id, view = "threads", open = true, workspace, status =
                         <SkillsPanel
                             skills={workspace.skills}
                             onToggle={(skill, enabled) => act(() => workspace.toggleSkill(skill.id, enabled, skill.shared))}
+                            onImport={() => act(importSkillFile)}
+                            importing={skillImportBusy}
                         />
                     ) : view === "mcp" ? (
                         <McpPanel
@@ -403,9 +413,12 @@ function ProjectsPanel({ projects, activeId, disabled, fetchChats, onOpen, onSel
     );
 }
 
-function SkillsPanel({ skills, onToggle }) {
+function SkillsPanel({ skills, onToggle, onImport, importing }) {
     return (
         <div className="panel">
+            <button type="button" className="secondary import-skill" disabled={importing} onClick={onImport}>
+                {importing ? "Lecture du fichier…" : "Importer un skill (.skill, .md)"}
+            </button>
             {skills.error ? <p className="panel-error">{skills.error}</p> : null}
             {!skills.loading && !skills.error && skills.items.length === 0 ? (
                 <p className="panel-empty">Aucun skill installé.</p>

@@ -118,3 +118,15 @@ test("client : les quatre méthodes MCP ont une valeur hors ligne", async () => 
     assert.equal(typeof completed.listMcp, "function");
     assert.deepEqual(await completed.listMcp(), { servers: [], warnings: [] });
 });
+
+test("client : l'import de skills a une valeur hors ligne", async () => {
+    for (const name of ["pickSkill", "installSkill", "cancelSkill"]) {
+        assert.ok(client.WORKSPACE_METHODS.includes(name), name);
+    }
+    for (const name of ["pickSkill", "installSkill"]) {
+        const result = await client.WORKSPACE_FALLBACKS[name]("jeton");
+        assert.equal(result.ok, false, name);
+        assert.equal(typeof result.reason, "string", name);
+    }
+    assert.deepEqual(await client.WORKSPACE_FALLBACKS.cancelSkill("jeton"), { ok: true });
+});

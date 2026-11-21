@@ -84,4 +84,25 @@ async function uploadFile(filePath, retried = false) {
     return readJson(response, "POST", "/filesv2");
 }
 
-module.exports = { request, uploadFile, MAX_UPLOAD_BYTES };
+/**
+ * POST /skills (multipart, un champ « files » par fichier) → Skill.
+ * Le champ s'appelle « files » : « files[] » (nom de la doc OpenAPI) est refusé en HTTP 400.
+ * Chaque fichier est envoyé sous « dossier/chemin » : le dossier racine porte le nom du skill.
+ * files : [{ path, data }] (data = Buffer), path relatif à la racine du skill (SKILL.md inclus).
+ */
+async function uploadSkill(folder, files, retried = false) {
+    const form = new FormData();
+    for (const file of files) form.append("files", new Blob([file.data]), `${folder}/${file.path}`);
+
+    // Pas de Content-Type : fetch ajoute la frontière multipart.
+    const response = await fetch(`${CONFIG.apiUrl}/skills`, {
+        method: "POST",
+        headers: await baseHeaders(retried),
+        body: form,
+        signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS)
+    });
+    if (response.status === 401 && !retried) return uploadSkill(folder, files, true);
+    return readJson(response, "POST", "/skills");
+}
+
+module.exports = { request, uploadFile, uploadSkill, MAX_UPLOAD_BYTES };

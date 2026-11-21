@@ -263,6 +263,12 @@
     padding: 9px 12px;
 }
 
+/* Bouton d'import dans la vue Skills. */
+.import-skill {
+    width: 100%;
+    margin-bottom: 8px;
+}
+
 /* Le plus doit se lire d'un coup d'œil : un peu plus grand que le libellé. */
 .new-thread .plus {
     font-size: 16px;

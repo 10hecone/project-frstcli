@@ -377,7 +377,7 @@ Skills « locaux » (versionnés, partageables). Les schémas de réponse sont d
 | Méthode | Chemin | Résumé |
 |---|---|---|
 | `GET` | `/skills` | Lister les skills locaux |
-| `POST` | `/skills` | Créer un skill local (`multipart/form-data`, `files[]` binaires, requis) |
+| `POST` | `/skills` | Créer un skill local (`multipart/form-data`, champ `files` répété, un par fichier, nommé `dossier/chemin` ; `files[]` est refusé en 400) |
 | `GET` | `/skills/shared` | Lister les skills partagés avec moi (param. `query`) |
 | `GET` | `/skills/{skillId}` | Récupérer un skill (possédé ou partagé) |
 | `POST` | `/skills/{skillId}` | Modifier version par défaut, flags ou activation (corps [`SkillUpdateDto`](#skillupdatedto)) |

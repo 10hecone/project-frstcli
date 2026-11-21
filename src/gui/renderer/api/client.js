@@ -13,6 +13,10 @@
  * info, listChats, openChat, newThread, listProjects, selectProject, usage,
  * listSkills, toggleSkill, setModel, pickFiles, pasteImage(octets, type MIME) → { files, errors }.
  *
+ * Import de skills (.skill ou .md) : pickSkill() → { ok, token, preview } | { cancelled } | { ok: false, reason }
+ * (lecture locale, rien n'est envoyé) ; installSkill(token) → { ok, name, skill } | { ok: false, reason }
+ * publie sur France Student ; cancelSkill(token) abandonne le skill lu.
+ *
  * Dossiers et permissions (mêmes règles) :
  * - pickFolder()        → { ok, path } | { needsTrust, path, message } | { cancelled }
  * - openFolder(path)    → { ok, path } | { needsTrust, path, message } ; trustFolder(path) puis openFolder
@@ -44,6 +48,9 @@ export const WORKSPACE_FALLBACKS = {
     usage: async () => ({ limits: null, tokens: null, storage: null, session: null, error: OFFLINE }),
     listSkills: async () => ({ skills: [] }),
     toggleSkill: async () => ({ ok: false, reason: OFFLINE }),
+    pickSkill: async () => ({ ok: false, reason: OFFLINE }),
+    installSkill: async () => ({ ok: false, reason: OFFLINE }),
+    cancelSkill: async () => ({ ok: true }),
     setModel: async () => ({ ok: false, reason: OFFLINE }),
     pickFiles: async () => ({ files: [], errors: ["Hors ligne"], cancelled: true }),
     pasteImage: async () => ({ files: [], errors: ["Hors ligne"] }),

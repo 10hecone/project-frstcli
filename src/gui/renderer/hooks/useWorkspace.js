@@ -16,6 +16,9 @@ export function useWorkspace(client, status = {}) {
     const [projects, setProjects] = useState({ selectedId: null, items: [], loading: false, error: null });
     const [usage, setUsage] = useState({ data: null, loading: false, error: null });
     const [skills, setSkills] = useState({ items: [], loading: false, error: null });
+    // Import d'un skill : phase "idle" | "reading" | "ready" (aperçu affiché) | "publishing".
+    const [skillImport, setSkillImport] = useState({ phase: "idle", token: null, preview: null, error: null });
+    const skillToken = useRef(null);
     const [mcp, setMcp] = useState({ items: [], warnings: [], loading: false, error: null });
     const [settings, setSettings] = useState({ data: null, loading: false, error: null });
     const [recent, setRecent] = useState([]);
@@ -186,6 +189,46 @@ export function useWorkspace(client, status = {}) {
         },
         [client, run, loadSkills]
     );
+
+    /** Choisit un fichier .skill/.md et ouvre l'aperçu : { ok, cancelled? } ou { ok:false, reason }. */
+    const importSkill = useCallback(async () => {
+        setSkillImport({ phase: "reading", token: null, preview: null, error: null });
+        const result = await run(() => client.pickSkill());
+        if (!result.ok || !result.token || !result.preview) {
+            skillToken.current = null;
+            setSkillImport({ phase: "idle", token: null, preview: null, error: null });
+            return result.ok ? { ok: false, reason: "Aperçu du skill indisponible." } : result;
+        }
+        skillToken.current = result.token;
+        setSkillImport({ phase: "ready", token: result.token, preview: result.preview, error: null });
+        return { ok: true };
+    }, [client, run]);
+
+    /** Publie le skill de l'aperçu sur France Student ; en cas d'échec l'aperçu reste ouvert avec l'erreur. */
+    const publishSkill = useCallback(async () => {
+        const token = skillToken.current;
+        if (!token) return { ok: false, reason: "Aucun skill à publier." };
+        setSkillImport((prev) => ({ ...prev, phase: "publishing", error: null }));
+        const result = await run(() => client.installSkill(token));
+        if (result.ok) {
+            skillToken.current = null;
+            // Phase « done » : la fenêtre confirme la publication et attend d'être fermée.
+            setSkillImport((prev) => ({ ...prev, phase: "done", token: null, error: null, published: result.name || null }));
+            loadSkills();
+            return result;
+        }
+        setSkillImport((prev) => ({ ...prev, phase: "ready", error: result.reason || "Publication impossible." }));
+        return result;
+    }, [client, run, loadSkills]);
+
+    /** Ferme l'aperçu sans publier. */
+    const cancelSkillImport = useCallback(() => {
+        const token = skillToken.current;
+        skillToken.current = null;
+        setSkillImport({ phase: "idle", token: null, preview: null, error: null });
+        if (token) Promise.resolve(client.cancelSkill(token)).catch(() => {});
+    }, [client]);
+
     const setMcpEnabled = useCallback(
         async (name, enabled) => {
             // Mise à jour optimiste, comme pour les skills.
@@ -321,6 +364,7 @@ export function useWorkspace(client, status = {}) {
         projects,
         usage,
         skills,
+        skillImport,
         mcp,
         refreshInfo,
         loadChats,
@@ -333,6 +377,9 @@ export function useWorkspace(client, status = {}) {
         setModel,
         selectProject,
         toggleSkill,
+        importSkill,
+        publishSkill,
+        cancelSkillImport,
         loadMcp,
         setMcpEnabled,
         connectMcp,

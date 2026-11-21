@@ -14,6 +14,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { workspace } = require("../core/workspace");
 const { clearTasks } = require("./tasks");
+const { createSkillImporter } = require("./skills-import");
 
 const CHAT_PAGE = 40;
 
@@ -131,6 +132,7 @@ function createWorkspace({
     const compactApi = () => compact || require("../core/compact");
     const detect = () => detectEnvironment || require("../project/short-context").detectEnvironment;
     const usageSource = () => sessionUsage || require("../api/api").usage;
+    const skillImporter = createSkillImporter({ api, normalize: (skill) => normalizeSkill(skill, false) });
 
     function ensureIdle() {
         if (isRunning()) throw new Error("Une demande est en cours : attends la fin ou interromps-la.");
@@ -306,6 +308,20 @@ function createWorkspace({
         return { ok: true, enabled: Boolean(enabled) };
     }
 
+    /** Lit un skill .skill/.md choisi par l'utilisateur : aperçu + jeton (rien n'est envoyé). */
+    function previewSkill(filePath) {
+        return skillImporter.preview(filePath);
+    }
+
+    /** Publie sur France Student le skill dont l'aperçu a été validé (jeton de previewSkill). */
+    function installSkill(token) {
+        return skillImporter.install(token);
+    }
+
+    function cancelSkill(token) {
+        return skillImporter.cancel(token);
+    }
+
     /** Change de modèle : même effet que /model (la conversation est conservée). */
     async function setModel(id) {
         ensureIdle();
@@ -387,6 +403,9 @@ function createWorkspace({
         usage,
         listSkills,
         toggleSkill,
+        previewSkill,
+        installSkill,
+        cancelSkill,
         setModel,
         setPermissionMode,
         uploadFiles,

@@ -10,6 +10,7 @@ import { PromptDialog } from "./components/PromptDialog.jsx";
 import { StatusBar } from "./components/StatusBar.jsx";
 import { Home } from "./components/Home.jsx";
 import { TrustDialog } from "./components/TrustDialog.jsx";
+import { SkillImportDialog } from "./components/SkillImportDialog.jsx";
 import { useSession } from "./hooks/useSession.js";
 import { useWorkspace } from "./hooks/useWorkspace.js";
 import { chatBudget, contextDetails, contextPercent } from "./lib/usage.js";
@@ -159,6 +160,11 @@ export function App({ client }) {
                 request={workspace.folders.trust}
                 onAccept={workspace.acceptTrust}
                 onDecline={workspace.declineTrust}
+            />
+            <SkillImportDialog
+                state={workspace.skillImport}
+                onPublish={workspace.publishSkill}
+                onClose={workspace.cancelSkillImport}
             />
         </div>
     );

@@ -48,6 +48,9 @@ contextBridge.exposeInMainWorld("frst", {
     listSkills: () => invoke(CHANNELS.SKILLS),
     toggleSkill: (id, enabled, shared) =>
         invoke(CHANNELS.TOGGLE_SKILL, String(id ?? ""), Boolean(enabled), Boolean(shared)),
+    pickSkill: () => invoke(CHANNELS.SKILL_PICK),
+    installSkill: (token) => invoke(CHANNELS.SKILL_INSTALL, String(token ?? "")),
+    cancelSkill: (token) => invoke(CHANNELS.SKILL_CANCEL, String(token ?? "")),
     setModel: (id) => invoke(CHANNELS.SET_MODEL, Number(id)),
     pickFiles: () => invoke(CHANNELS.PICK_FILES),
     pasteImage: (data, mime) => invoke(CHANNELS.PASTE_IMAGE, data, String(mime ?? "")),
