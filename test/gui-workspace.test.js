@@ -176,15 +176,20 @@ test("workspace : openChat vide le transcript puis rejoue l'historique", async (
     assert.equal(state.model, 9);
 
     assert.equal(calls.dispatched[0].type, "clear");
+    // Le menu des tâches du chat précédent est vidé (todos et sous-agents).
     assert.equal(calls.dispatched[1].entry.type, "info");
     assert.match(calls.dispatched[1].entry.text, /Révisions/);
     assert.deepEqual(
-        calls.dispatched.slice(2).map((action) => [action.entry.type, action.entry.text]),
+        calls.dispatched.slice(2, 4).map((action) => [action.entry.type, action.entry.text]),
         [
             ["user", "Bonjour"],
             ["assistant", "Salut"]
         ]
     );
+    assert.deepEqual(calls.dispatched.slice(4), [
+        { type: "todos", todos: [] },
+        { type: "subagents", subagents: [] }
+    ]);
     assert.equal(calls.refreshed, 1);
 
     await assert.rejects(workspace.openChat("  "), /manquant/);
@@ -208,6 +213,11 @@ test("workspace : newThread réinitialise la conversation et l'écran", () => {
     assert.deepEqual(state.pendingFiles, []);
     assert.equal(calls.cleared, 1);
     assert.equal(calls.refreshed, 1);
+    // Le menu des tâches ne survit pas au nouveau thread.
+    assert.deepEqual(calls.dispatched, [
+        { type: "todos", todos: [] },
+        { type: "subagents", subagents: [] }
+    ]);
 });
 
 test("workspace : setModel change de modèle et garde la conversation", async () => {

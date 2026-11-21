@@ -13,6 +13,7 @@ const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const { workspace } = require("../core/workspace");
+const { clearTasks } = require("./tasks");
 
 const CHAT_PAGE = 40;
 
@@ -216,6 +217,8 @@ function createWorkspace({
             const type = role === "user" ? "user" : role === "assistant" || role === "model" ? "assistant" : null;
             if (type) backend.store.dispatch({ type: "append", entry: { type, text: body } });
         }
+        // Les tâches de l'ancienne conversation ne doivent pas suivre dans celle-ci.
+        clearTasks(backend, st());
         refresh();
         return { ok: true, id: chatId, title };
     }
@@ -228,6 +231,7 @@ function createWorkspace({
         state.contextUsagePercent = state.contextDetails = null;
         state.pendingFiles = [];
         backend.clear();
+        clearTasks(backend, st());
         refresh();
         return { ok: true };
     }

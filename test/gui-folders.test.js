@@ -11,8 +11,8 @@ const { createFolders, folderFromArgv } = require("../src/gui/folders");
 /** Dossiers avec toutes leurs dépendances simulées ; les dossiers sont de vrais dossiers temporaires. */
 function setup({ known = {}, running = false } = {}) {
     const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "frst-folders-")));
-    const calls = { opened: [], closed: 0, cleared: 0, refreshed: 0, trusted: [] };
-    const state = { contextUsagePercent: 42, contextDetails: {}, pendingFiles: ["f"] };
+    const calls = { opened: [], closed: 0, cleared: 0, refreshed: 0, trusted: [], dispatched: [] };
+    const state = { contextUsagePercent: 42, contextDetails: {}, pendingFiles: ["f"], todos: [{ content: "ancienne tâche" }] };
     const projects = {
         async get(p) {
             return known[p] || null;
@@ -34,7 +34,7 @@ function setup({ known = {}, running = false } = {}) {
         }
     };
     const folders = createFolders({
-        backend: { clear: () => (calls.cleared += 1) },
+        backend: { clear: () => (calls.cleared += 1), store: { dispatch: (action) => calls.dispatched.push(action) } },
         refresh: () => (calls.refreshed += 1),
         isRunning: () => running,
         projects,
@@ -71,6 +71,12 @@ test("folders : un dossier de confiance s'ouvre, vide le transcript et oublie le
     assert.equal(ctx.calls.refreshed, 1);
     assert.equal(ctx.state.contextUsagePercent, null);
     assert.deepEqual(ctx.state.pendingFiles, []);
+    // Le menu des tâches du dossier précédent disparaît aussi.
+    assert.deepEqual(ctx.state.todos, []);
+    assert.deepEqual(ctx.calls.dispatched, [
+        { type: "todos", todos: [] },
+        { type: "subagents", subagents: [] }
+    ]);
 });
 
 test("folders : ouvrir un autre dossier arrête les serveurs MCP du précédent", async () => {

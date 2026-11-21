@@ -11,6 +11,7 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { workspace, trustMessage } = require("../core/workspace");
+const { clearTasks } = require("./tasks");
 
 const RECENT_LIMIT = 12;
 
@@ -70,6 +71,7 @@ function createFolders({
         state.contextDetails = null;
         state.pendingFiles = [];
         backend.clear();
+        clearTasks(backend, st());
         refresh();
     }
 

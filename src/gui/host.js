@@ -11,6 +11,7 @@
  */
 
 const { createRemoteStore } = require("./remote-store");
+const { clearTasks } = require("./tasks");
 
 function errorMessage(error) {
     return error && error.message ? error.message : String(error);
@@ -50,6 +51,8 @@ function createGuiHost({
 
     let starting = null;
     let running = false;
+    // Vrai quand la demande en cours a été interrompue : le menu des tâches est alors vidé à la fin.
+    let interrupted = false;
     let disposed = false;
     // Champs de la barre d'état calculés hors de l'adaptateur (ex. branche git).
     let extra = {};
@@ -158,6 +161,7 @@ function createGuiHost({
         if (!boot.ok) return boot;
 
         running = true;
+        interrupted = false;
         state.pendingFiles = attachments;
         store.dispatch({
             type: "append",
@@ -180,6 +184,10 @@ function createGuiHost({
         } finally {
             if (stream) stream.end();
             store.dispatch({ type: "commandEnd" });
+            // Plus aucun sous-agent ne tourne une fois la demande terminée ; après un arrêt,
+            // la liste de tâches est abandonnée aussi (sinon le menu resterait affiché).
+            if (interrupted) clearTasks(backend, { state });
+            else store.dispatch({ type: "subagents", subagents: [] });
             await reportChanges(changesBefore);
             store.dispatch({ type: "status", status: { busy: false } });
             // Jamais renvoyées avec un message suivant, même après une erreur.
@@ -202,7 +210,9 @@ function createGuiHost({
     /** Interrompt la tâche en cours. Renvoie true si un gestionnaire a été appelé. */
     function interrupt() {
         if (!running || typeof backend.interrupt !== "function") return false;
-        return backend.interrupt() === true;
+        const called = backend.interrupt() === true;
+        if (called) interrupted = true;
+        return called;
     }
 
     function snapshot() {
