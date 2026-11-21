@@ -4,6 +4,22 @@ Toutes les modifications notables de FranceStudent Code sont listées ici.
 
 Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Le dépôt n'a encore aucun tag git : `package.json` indique la version 1.0.0 et les sections sont découpées par période. Les hash entre parenthèses renvoient aux commits de la branche `dev`.
 
+## [Non publié] — images des outils MCP (application)
+
+### Ajouté
+
+- Une image renvoyée par `mcp-call run` (png, jpeg, gif, webp, bmp) est gardée en mémoire (4 au plus par message) puis jointe au **message suivant** de l'utilisateur comme pièce jointe Files v2, avec le même envoi que le collage. L'IA la voit donc au tour d'après, pas dans le même tour. Seulement dans l'application : la TUI garde « non transmise ». La file est vidée au changement de chat, de dossier et de thread. Voir `TASK-MCP-IMAGES.md`.
+
+## [Non publié] — import de skills (application)
+
+### Ajouté
+
+- Vue **Skills** : bouton « Importer un skill (.skill, .md) ». Un `.skill` est une archive ZIP lue sans dépendance (chemins, taille et nombre de fichiers contrôlés) ; un `.md` devient un `SKILL.md`. Une fenêtre d'aperçu liste les fichiers et montre le début de `SKILL.md` avant la publication sur France Student (`POST /skills`, multipart, champ `files` répété).
+
+### Corrigé
+
+- Le menu des tâches (TaskPanel) restait affiché après l'arrêt d'une conversation, puis dans un autre chat ou un autre dossier : la liste todo et les sous-agents sont désormais vidés à l'interruption, au changement de chat, à un nouveau thread et au changement de dossier.
+
 ## [Non publié] — dossier ouvert au lancement (TUI)
 
 ### Ajouté
