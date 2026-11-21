@@ -18,11 +18,15 @@ const { createMcpPanel } = require("../src/gui/mcp");
 const { createSettingsPanel } = require("../src/gui/settings-panel");
 const { openWorkspacePath } = require("../src/gui/paths");
 const oauth = require("../src/mcp/oauth");
+const mcpImages = require("../src/mcp/images");
 const { nextZoom, zoomActionForInput } = require("../src/gui/window-state");
 const { createAttention } = require("./attention");
 const { applyAppearance, patchState } = require("./window");
 
 const MAX_PICKED_FILES = 10;
+
+// Images renvoyées par les outils MCP : mises en attente par src/mcp/images.js, jointes au message suivant.
+mcpImages.enable();
 
 function registerIpc(win, { onExit = null, initialFolder = null } = {}) {
     const send = (message) => {
@@ -38,13 +42,26 @@ function registerIpc(win, { onExit = null, initialFolder = null } = {}) {
         send,
         onExit,
         statusExtra: async () => ({ branch: workspace ? await workspace.branch() : null }),
-        summarizeChanges: (count) => (changes ? changes.summarize(count) : null)
+        summarizeChanges: (count) => (changes ? changes.summarize(count) : null),
+        extraFiles: () => mcpFiles()
     });
     workspace = createWorkspace({
         backend: host.backend,
         refresh: () => host.syncStatus(),
         isRunning: () => host.isRunning()
     });
+    // Envoie les images MCP en attente (4 au plus) ; une image refusée est signalée, jamais bloquante.
+    async function mcpFiles() {
+        const ids = [];
+        for (const { data, mime } of mcpImages.take()) {
+            const { files, errors } = await workspace.uploadImage(data, mime);
+            ids.push(...files.map((file) => file.id));
+            for (const error of errors) {
+                host.backend.store.dispatch({ type: "append", entry: { type: "info", text: `Image MCP non jointe : ${error}` } });
+            }
+        }
+        return ids;
+    }
     const folders = createFolders({
         backend: host.backend,
         refresh: () => host.syncStatus(),

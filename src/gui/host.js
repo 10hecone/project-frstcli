@@ -31,7 +31,9 @@ function createGuiHost({
     statusExtra = null,
     refreshContext = undefined,
     // (nombre de modifications) => entrée « turnSummary » ou null : bilan de fin de tour.
-    summarizeChanges = null
+    summarizeChanges = null,
+    // async () => ids Files v2 à joindre au message (images d'outils MCP) ; ne doit pas lever.
+    extraFiles = null
 } = {}) {
     const core = session || require("../core/session");
     const port = bridge || require("../ui-bridge");
@@ -152,7 +154,7 @@ function createGuiHost({
      */
     async function submit(raw, files = []) {
         const text = String(raw ?? "");
-        const attachments = text.trim().startsWith("/") ? [] : cleanFiles(files);
+        const isCommand = text.trim().startsWith("/");
         if (!text.trim()) return { ok: false, reason: "Saisie vide." };
         if (disposed) return { ok: false, reason: "Session fermée." };
         if (running) return { ok: false, reason: "Une demande est déjà en cours." };
@@ -162,11 +164,24 @@ function createGuiHost({
 
         running = true;
         interrupted = false;
+        // Images d'un outil MCP au tour précédent : jointes à ce message (jamais à une commande /...).
+        let extra = [];
+        if (!isCommand && typeof extraFiles === "function") {
+            try {
+                extra = cleanFiles(await extraFiles());
+            } catch {
+                // Pièces facultatives : le message part sans elles.
+            }
+        }
+        const attachments = isCommand ? [] : cleanFiles([...cleanFiles(files), ...extra]);
         state.pendingFiles = attachments;
         store.dispatch({
             type: "append",
             entry: attachments.length ? { type: "user", text, files: attachments.length } : { type: "user", text }
         });
+        if (extra.length) {
+            store.dispatch({ type: "append", entry: { type: "info", text: `Pièces jointes issues d'un outil MCP : ${extra.length}.` } });
+        }
         store.dispatch({ type: "status", status: { busy: true } });
 
         let stream = null;

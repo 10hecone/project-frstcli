@@ -205,6 +205,7 @@ function createWorkspace({
         setConversation(chatId, agentId !== null ? { model: agentId } : null);
         state.contextUsagePercent = state.contextDetails = null;
         state.pendingFiles = [];
+        require("../mcp/images").clear();
 
         backend.store.dispatch({ type: "clear" });
         const title = text(detail?.title).trim();
@@ -232,6 +233,7 @@ function createWorkspace({
         resetConversation();
         state.contextUsagePercent = state.contextDetails = null;
         state.pendingFiles = [];
+        require("../mcp/images").clear();
         backend.clear();
         clearTasks(backend, st());
         refresh();

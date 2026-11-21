@@ -1,0 +1,86 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const images = require("../src/mcp/images");
+const { formatToolResult } = require("../src/mcp/call");
+const { createTuiBackend } = require("../src/tui/adapter");
+const { createGuiHost } = require("../src/gui/host");
+const { state } = require("../src/state");
+
+const PNG = { type: "image", mimeType: "image/png", data: Buffer.alloc(12 * 1024).toString("base64") };
+
+test("images MCP : refusées tant que la file n'est pas activée", () => {
+    assert.equal(images.offer(PNG), false);
+    assert.equal(formatToolResult({ content: [PNG] }), "[image image/png, 12 Ko : non transmise]");
+    assert.deepEqual(images.take(), []);
+});
+
+test("images MCP : jointes (4 au plus), formats et données invalides refusés", () => {
+    images.enable();
+    assert.equal(images.offer({ type: "image", mimeType: "image/svg+xml", data: "PHN2Zy8+" }), false);
+    assert.equal(images.offer({ type: "image", mimeType: "image/png", data: "" }), false);
+
+    const text = formatToolResult({ content: [PNG, PNG, PNG, PNG, PNG] });
+    const lines = text.split("\n");
+    assert.equal(images.MAX_MCP_IMAGES, 4);
+    assert.equal(lines.filter((line) => line.includes("jointe au message suivant, donnée non fiable")).length, 4);
+    assert.match(lines[4], /non transmise/);
+
+    const taken = images.take();
+    assert.equal(taken.length, 4);
+    assert.equal(taken[0].mime, "image/png");
+    assert.equal(taken[0].data.length, 12 * 1024);
+    assert.deepEqual(images.take(), []);
+});
+
+test("images MCP : l'audio et les images d'un prompt ne sont jamais jointes", () => {
+    images.enable();
+    assert.equal(formatToolResult({ content: [{ type: "audio", mimeType: "audio/wav", data: "AAAA" }] }), "[audio audio/wav, 3 o : non transmise]");
+    assert.deepEqual(images.take(), []);
+});
+
+function hostWith({ extraFiles, pending }) {
+    const session = {
+        bootstrap: async () => ({ ok: true }),
+        handleInput: async () => {
+            pending.push([...state.pendingFiles]);
+            return { exit: false };
+        }
+    };
+    return createGuiHost({
+        send: () => {},
+        session,
+        bridge: { setUiBackend() {} },
+        createBackend: (store) => createTuiBackend(store, { jobs: { runningCount: () => 0 }, usage: {} }),
+        jobs: { killAll() {} },
+        mcp: { killAll() {} },
+        memory: { close() {} },
+        extraFiles
+    });
+}
+
+test("hôte : les fichiers MCP suivent les fichiers de l'utilisateur, jamais une commande /", async () => {
+    const pending = [];
+    let calls = 0;
+    const host = hostWith({ pending, extraFiles: async () => (calls++, ["mcp-1", "mcp-2"]) });
+
+    await host.submit("/help", ["a"]);
+    assert.equal(calls, 0);
+    await host.submit("regarde", ["a", "mcp-1"]);
+
+    assert.deepEqual(pending, [[], ["a", "mcp-1", "mcp-2"]]);
+    assert.deepEqual(state.pendingFiles, []);
+});
+
+test("hôte : un envoi MCP qui échoue ne bloque pas le message", async () => {
+    const pending = [];
+    const host = hostWith({ pending, extraFiles: async () => { throw new Error("réseau"); } });
+
+    const result = await host.submit("regarde", ["a"]);
+
+    assert.equal(result.ok, true);
+    assert.deepEqual(pending, [["a"]]);
+    assert.equal(host.isRunning(), false);
+});

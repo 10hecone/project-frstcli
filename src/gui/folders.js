@@ -70,6 +70,7 @@ function createFolders({
         state.contextUsagePercent = null;
         state.contextDetails = null;
         state.pendingFiles = [];
+        require("../mcp/images").clear();
         backend.clear();
         clearTasks(backend, st());
         refresh();

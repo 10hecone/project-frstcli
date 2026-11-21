@@ -8,6 +8,7 @@ const { createCollector, clampTimeout } = require("../tools/command/runner");
 const { McpClientError } = require("./client");
 const { redact: defaultRedact } = require("./redact");
 const { PROGRAM, SUBCOMMANDS, GENERAL_USAGE, isSubcommand, usageOf, parseMcpArgs } = require("./policy");
+const images = require("./images");
 
 /*
  * Exécution de `mcp-call` (commande interne de run_command, pas un binaire).
@@ -152,14 +153,18 @@ async function argumentsOf(parsed, context) {
 // Mise en forme
 // ---------------------------------------------------------------------------
 
-function formatBlock(block) {
+// onImage(block) : true si l'image sera jointe au message suivant (résultats d'outil seulement).
+function formatBlock(block, onImage) {
     if (!block || typeof block !== "object") return "";
     switch (block.type) {
         case "text":
             return cleanText(block.text);
         case "image":
-        case "audio":
-            return `[${block.type} ${oneLine(block.mimeType || "?", 60)}, ${sizeOf(block.data)} : non transmise]`;
+        case "audio": {
+            const kept = block.type === "image" && onImage && onImage(block);
+            const status = kept ? "jointe au message suivant, donnée non fiable" : "non transmise";
+            return `[${block.type} ${oneLine(block.mimeType || "?", 60)}, ${sizeOf(block.data)} : ${status}]`;
+        }
         case "resource_link":
             return `[ressource : ${oneLine(block.uri, 300)}]`;
         case "resource": {
@@ -174,7 +179,7 @@ function formatBlock(block) {
 
 function formatToolResult(result) {
     const blocks = Array.isArray(result?.content) ? result.content : [];
-    const parts = blocks.map(formatBlock).filter(part => part !== "");
+    const parts = blocks.map(block => formatBlock(block, images.offer)).filter(part => part !== "");
     if (result && result.structuredContent !== undefined) {
         const structured = cleanText(JSON.stringify(result.structuredContent));
         if (!parts.some(part => {
@@ -198,7 +203,7 @@ function formatPrompt(result) {
     if (result?.description) lines.push(`description : ${oneLine(result.description, 500)}`);
     for (const message of Array.isArray(result?.messages) ? result.messages : []) {
         const blocks = Array.isArray(message.content) ? message.content : [message.content];
-        lines.push(`[${oneLine(message.role || "?", 20)}] ${blocks.map(formatBlock).join("\n")}`);
+        lines.push(`[${oneLine(message.role || "?", 20)}] ${blocks.map(block => formatBlock(block)).join("\n")}`);
     }
     return lines.length ? lines.join("\n") : "(prompt vide)";
 }
