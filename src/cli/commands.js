@@ -470,6 +470,32 @@ async function handleCommand(input) {
       break;
     }
 
+    case "/tmp": {
+      if (!requireFolder()) break;
+      const temporary = require("../tools/core/temporary-files");
+      const action = String(value || "").trim().toLowerCase();
+
+      if (!action) {
+        const items = await temporary.listTemporary(workspace.root);
+        if (!items.length) {
+          ui.info("Aucun fichier temporaire (.frst-tmp/ vide ou absent).");
+          break;
+        }
+        const total = items.reduce((sum, item) => sum + item.size, 0);
+        for (const item of items) {
+          ui.print(`  ${item.rel.padEnd(48)} ${c.dim(`${(item.size / 1024).toFixed(1)} Ko`.padStart(10))}  ${c.dim(item.owner)}`);
+        }
+        ui.info(`${items.length} fichier(s), ${(total / 1024).toFixed(1)} Ko. /tmp clean supprime ceux qui ne sont pas en cours d'usage.`);
+      } else if (action === "clean") {
+        const result = await temporary.purgeTemporary(workspace.root);
+        ui.info(result.removed.length ? `Supprimé(s) : ${result.removed.join(", ")}` : "Rien à supprimer.");
+        if (result.errors.length) ui.warn(`Non supprimé(s) : ${result.errors.join(" ; ")}`);
+      } else {
+        ui.info("Usage : /tmp [clean]");
+      }
+      break;
+    }
+
     case "/mode": {
       const permissionsMode = require("../core/permissions-mode");
       const mode = permissionsMode.set(value);

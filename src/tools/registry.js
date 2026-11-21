@@ -220,7 +220,17 @@ async function runClientTool(name, rawArgs, allowed = CLIENT_TOOLS) {
     const args = normalizeArgs(name, rawArgs);
     validateToolCall({ name, args });
 
-    let result = await TOOLS[name].run(args);
+    // run_command : les fichiers apparus dans .frst-tmp/ pendant la commande deviennent temporaires.
+    const root = name === "run_command" ? require("../core/workspace").workspace.root : null;
+    const temporary = root ? require("./core/temporary-files") : null;
+    const before = temporary ? await temporary.snapshot(root) : null;
+
+    let result;
+    try {
+        result = await TOOLS[name].run(args);
+    } finally {
+        if (before) await temporary.trackNewFiles(root, before).catch(() => {});
+    }
 
     if (
         name === "search_files" &&

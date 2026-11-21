@@ -38,7 +38,7 @@ function toolContract(hasMcp) {
         "- read_file : lignes inclusives à partir de 1 (offset/limit acceptés). edit_file ne demande pas de lecture préalable (old_text exact suffit) ; write_file sur un fichier existant non lu en entier n'écrit rien et renvoie son contenu : relancer ensuite. Le préfixe « N<tab> » n'est pas dans le fichier.",
         `- search_files : regex insensible à la casse (A|B possible), 'literal:<texte>' pour un texte exact, 'files:<motif>' pour la liste des fichiers ; ${CONFIG.maxSearchResults} résultats au plus, réduire avec path/glob si tronqué.`,
         "- edit_file : old_text exact et unique (sinon replace_all) ; préférer à write_file pour un fichier existant. « [hook PostToolUse] » dans le résultat : contrôle de l'utilisateur (linter…), corriger ce qu'il signale.",
-        "- Scripts jetables : dans .frst-tmp/ (nettoyé en fin de demande), jamais de livrable.",
+        "- Scripts jetables : dans .frst-tmp/ (créés par write_file ou une commande ; supprimés en fin de demande, modifiés déplacés dans .frst-tmp/kept/), jamais de livrable ni à la racine du projet.",
         "- run_command : le dossier courant est conservé entre appels (racine au début). Lignes simples (&&, ||, ;, |, 8 segments) lancées sans shell. $VAR, redirection vers un fichier ou boucle : vrai shell (Git Bash/bash, sinon PowerShell ; chemins en /) dans un dossier de confiance, refus ailleurs ; variables non conservées.",
         "- run_command : 120 s par défaut, 600 s au plus ; code non nul = échec de la commande, pas de l'outil. Fichiers modifiés signalés : les relire avant de les modifier.",
         "- Tâche en plusieurs étapes : run_command `todo set \"étape 1\" \"étape 2\"`, puis `todo start <n>` / `todo done <n>`.",
