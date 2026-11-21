@@ -302,7 +302,7 @@ function createWorkspace({
         return { ok: true, enabled: Boolean(enabled) };
     }
 
-    /** Change de modèle : même effet que /model (nouvelle conversation). */
+    /** Change de modèle : même effet que /model (la conversation est conservée). */
     async function setModel(id) {
         ensureIdle();
         const { agents: list = [] } = await agentsApi().listAgents();
@@ -310,17 +310,10 @@ function createWorkspace({
         if (!agent) throw new Error("Modèle introuvable.");
         const { state } = st();
         if (state.model === agent.id) return { ok: true, changed: false, name: agent.name };
-        // Le modèle actuel résume la conversation : le nouveau la reprend avec ce résumé.
-        const switched = await compactApi().switchModel(agent);
-        let detail = "nouvelle conversation";
-        if (switched.summarized) {
-            detail = switched.fallback
-                ? "nouvelle conversation, derniers échanges transmis"
-                : "nouvelle conversation, résumé transmis";
-        }
+        compactApi().switchModel(agent);
         backend.store.dispatch({
             type: "append",
-            entry: { type: "info", text: `Modèle : ${agent.name} (${detail}).` }
+            entry: { type: "info", text: `Modèle : ${agent.name} (conversation conservée).` }
         });
         refresh();
         return { ok: true, changed: true, name: agent.name };

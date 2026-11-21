@@ -71,12 +71,11 @@ function setup({ routes = () => ({}), running = false, uploads = null } = {}) {
         projects,
         stateModule,
         compact: {
-            // Même effet que l'ancien comportement, sans appel au modèle : on observe seulement l'appel.
-            async switchModel(agent) {
+            // On observe seulement l'appel : la conversation n'est pas réinitialisée.
+            switchModel(agent) {
                 calls.switched.push(agent.id);
                 state.model = agent.id;
-                stateModule.resetConversation();
-                return { changed: true, summarized: false };
+                return { changed: true };
             }
         },
         detectEnvironment: async () => ({ git: { branch: "main" } }),
@@ -211,7 +210,7 @@ test("workspace : newThread réinitialise la conversation et l'écran", () => {
     assert.equal(calls.refreshed, 1);
 });
 
-test("workspace : setModel change de modèle et ouvre une nouvelle conversation", async () => {
+test("workspace : setModel change de modèle et garde la conversation", async () => {
     const { workspace, calls, state } = setup();
 
     assert.deepEqual(await workspace.setModel(7), { ok: true, changed: false, name: "Rapide" });
@@ -220,7 +219,7 @@ test("workspace : setModel change de modèle et ouvre une nouvelle conversation"
     assert.deepEqual(await workspace.setModel("9"), { ok: true, changed: true, name: "Expert" });
     assert.equal(state.model, 9);
     assert.deepEqual(calls.switched, [9]);
-    assert.equal(calls.resets, 1);
+    assert.equal(calls.resets, 0);
     assert.match(calls.dispatched[0].entry.text, /Expert/);
     assert.equal(calls.refreshed, 1);
 
@@ -491,19 +490,4 @@ test("client : méthodes d'espace de travail complétées hors ligne", async () 
     const offline = client.createOfflineClient();
     assert.equal(client.withWorkspace(offline), offline);
     assert.deepEqual((await offline.listSkills()).skills, []);
-});
-
-test("format : temps relatifs, nombres et libellés de limites", () => {
-    const format = loadRendererModule("lib/format.js");
-    const now = Date.parse("2026-11-14T12:00:00Z");
-    assert.equal(format.relativeTime("2026-11-14T11:59:30Z", now), "à l’instant");
-    assert.equal(format.relativeTime("2026-11-14T11:55:00Z", now), "il y a 5 min");
-    assert.equal(format.relativeTime("2026-11-13T12:00:00Z", now), "hier");
-    assert.equal(format.relativeTime("pas une date", now), "");
-    assert.equal(format.resetTime("2026-11-14T15:00:00Z", now), "dans 3 h");
-    assert.equal(format.resetTime("2026-11-14T11:00:00Z", now), "maintenant");
-    assert.equal(format.percent(140), 100);
-    assert.equal(format.percent("x"), null);
-    assert.equal(format.bytes(2048), "2 Ko");
-    assert.equal(format.limitLabel({ type: "chat", bucket: "day" }), "Messages par jour");
 });

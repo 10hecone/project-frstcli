@@ -113,7 +113,7 @@ export function ModelPicker({ agents = [], modelId = null, disabled = false, onS
                         );
                     })}
                 </ul>
-                <p className="popover-hint">Changer de modèle ouvre une nouvelle conversation.</p>
+                <p className="popover-hint">Changer de modèle conserve la conversation en cours.</p>
             </div>
         </div>
     );

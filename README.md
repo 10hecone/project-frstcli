@@ -164,7 +164,7 @@ $ cd mon-projet && frst
 | `/history [all]` | Liste les dernières conversations (id, titre, date) |
 | `/messages` | Affiche les messages de la session |
 | `/usage` | Consommation : session, conversation, limites du compte |
-| `/model [nom]` | Liste ou change d'agent |
+| `/model [nom]` | Liste ou change d'agent (la conversation est conservée) |
 | `/web on\|off` | Recherche web côté serveur (chat normal) |
 | `/fr-project <nom>\|off` | Rattache les nouvelles conversations à un projet FranceStudent (créé s'il n'existe pas) |
 | `/preprompt [user\|projet] [texte\|clear]` | Affiche, définit ou efface le pré-prompt (utilisateur par défaut) |
