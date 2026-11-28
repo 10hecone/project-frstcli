@@ -262,6 +262,7 @@ L'interface graphique a un panneau **Paramètres** (barre d'activité) qui enreg
 | `autoCompactPercent` | 0 à 95 (0 = désactivée) | `FS_AUTO_COMPACT` |
 | `maxAgentTurns` | 0 à 500 (0 = sans limite) | `FS_MAX_AGENT_TURNS` |
 | `firstByteTimeoutSeconds` / `idleTimeoutSeconds` | 10 à 300 | `FS_FIRST_BYTE_TIMEOUT_MS` / `FS_IDLE_TIMEOUT_MS` |
+| `requestTimeoutSeconds` | 60 à 3600 | `FS_TIMEOUT_MS` |
 | `mcpToolTimeoutSeconds` | 1 à 600 | `FS_MCP_TOOL_TIMEOUT_MS` |
 | `optim`, `includeLearnedTopics`, `resumeInProject` | `true` / `false` | `FS_OPTIM`, `FS_INCLUDE_LEARNED_TOPICS`, `FS_RESUME_IN_PROJECT` |
 
@@ -299,10 +300,11 @@ Toutes sont facultatives. Un fichier `.env` à la racine est lu au démarrage.
 | `FS_MAX_AGENT_TURNS` | Rondes d'outils avant de demander s'il faut continuer (`0` = sans limite) | `0` |
 | `FS_FIRST_BYTE_TIMEOUT_MS` | Délai max avant le premier octet de réponse | `60000` |
 | `FS_IDLE_TIMEOUT_MS` | Délai max sans données pendant le flux | `90000` |
+| `FS_TIMEOUT_MS` | Durée max d'une requête, flux compris (60 000 à 3 600 000) | `3600000` |
 | `FS_DATA_DIR` | Dossier des données du CLI (session, historique, mémoire, sauvegardes) | `~/.francestudent-cli` |
 | `FS_RESUME_IN_PROJECT` | `1` : écrit `RESUME.md` dans le projet | — |
 | `FS_API_URL`, `FS_ORIGIN` | Adresses de l'API et du site | API et site France Student |
-| `FS_MCP_TIMEOUT_MS` | Délai max de démarrage d'un serveur MCP | `30000` |
+| `FS_MCP_TIMEOUT_MS` | Délai max de démarrage d'un serveur MCP | `90000` |
 | `FS_MCP_TOOL_TIMEOUT_MS` | Délai max d'un appel MCP (10 min au plus) | `120000` |
 | `FS_SHELL` | Shell de `run_command` : `auto`, `bash`, `powershell` ou `off` | `auto` |
 | `FS_SHELL_PATH` | Chemin explicite du shell | — |

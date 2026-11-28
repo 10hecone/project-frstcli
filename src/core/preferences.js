@@ -106,6 +106,17 @@ const FIELDS = [
         apply: seconds("idleTimeoutMs")
     },
     {
+        key: "requestTimeoutSeconds",
+        label: "Durée maximale d'une requête (s)",
+        hint: "Laisse le temps aux longues réflexions du modèle.",
+        type: "number",
+        min: 60,
+        max: 3600,
+        default: 3600,
+        env: "FS_TIMEOUT_MS",
+        apply: seconds("timeoutMs")
+    },
+    {
         key: "mcpToolTimeoutSeconds",
         label: "Délai d'un outil MCP (s)",
         type: "number",

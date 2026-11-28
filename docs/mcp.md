@@ -123,7 +123,7 @@ Pour les serveurs http et sse qui l'exigent : `/mcp login <nom>`. Le CLI utilise
 
 - Démarrage paresseux : un serveur n'est lancé qu'au premier appel. 8 connexions simultanées au plus.
 - Arrêt après inactivité : 30 minutes pour stdio, 5 minutes pour http et sse. Tous les serveurs sont arrêtés à la sortie du CLI, à la fermeture de la GUI et au changement de dossier.
-- Délais : démarrage `FS_MCP_TIMEOUT_MS` (30 s par défaut), appel `FS_MCP_TOOL_TIMEOUT_MS` (120 s par défaut, 10 min au plus). Le champ `timeout` d'un serveur remplace le délai d'appel.
+- Délais : démarrage `FS_MCP_TIMEOUT_MS` (90 s par défaut), appel `FS_MCP_TOOL_TIMEOUT_MS` (120 s par défaut, 10 min au plus). Le champ `timeout` d'un serveur remplace le délai d'appel.
 - Reconnexion http et sse : 5 essais, attente doublée à partir de 1 s.
 - Les notifications `list_changed` vident le cache des listes.
 - La sortie renvoyée au modèle est limitée à 16 000 caractères, comme celle de `run_command`.

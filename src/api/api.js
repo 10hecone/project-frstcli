@@ -61,6 +61,25 @@ async function cancelStream(chatId) {
     }
 }
 
+// Annulations en cours par chatId : un nouvel envoi sur ce chat les attend d'abord,
+// sinon le serveur répond 409 « A stream is already active for this chat ».
+const pendingCancels = new Map();
+
+/** Lance (ou réutilise) l'annulation du flux serveur de `chatId` ; renvoie sa promesse. */
+function releaseStream(chatId) {
+    if (!chatId) return Promise.resolve(false);
+    const existing = pendingCancels.get(chatId);
+    if (existing) return existing;
+    const promise = cancelStream(chatId).finally(() => pendingCancels.delete(chatId));
+    pendingCancels.set(chatId, promise);
+    return promise;
+}
+
+/** 409 renvoyé quand un flux précédent tourne encore sur le chat. */
+function isStreamActiveError(status, text) {
+    return status === 409 && /stream is already active/i.test(String(text));
+}
+
 // ---------------------------------------------------------------------------
 // Outils client : format des appels et des résultats
 // ---------------------------------------------------------------------------
@@ -262,9 +281,22 @@ async function sendToolResults(chatId, results, options = {}) {
             { noRetry: new Set([409]) }
         );
     } catch (error) {
-        if (error.status === 409) {
+        // Le serveur refuse files avec toolResults : nouvel essai sans images (une seule fois).
+        const rejected = error.status === 400 || error.upstreamStatus === 400;
+        if (rejected && !error.serverEnded && Array.isArray(options.files) && options.files.length) {
+            ui.warn("Images d'outils refusées avec les résultats : renvoi sans images.");
+            return sendToolResults(chatId, results, { ...options, files: undefined });
+        }
+        if (error.code === "STREAM_ACTIVE") {
+            error.message = `Un flux était encore actif sur ce chat (arrêt demandé). Renvoyez un message pour continuer. ${error.message}`;
+            throw error;
+        }
+        if (error.status === 409 || error.upstreamStatus === 409) {
             error.message = `Aucun appel d'outil en attente sur ce chat (bug du client). ${error.message}`;
             throw error;
+        }
+        if (error.serverEnded) {
+            error.message = `Le serveur a rejeté les résultats d'outils. Renvoyez un message pour continuer. ${error.message}`;
         }
         throw explainClientToolsError(error);
     }
@@ -321,7 +353,7 @@ async function streamOnce(request, options) {
         controller.abort();
         if (streamChatId) {
             if (notice) ui.warn("Ctrl+C : arrêt de la génération en cours.");
-            cancelStream(streamChatId).then(ok => {
+            releaseStream(streamChatId).then(ok => {
                 if (!ok) ui.debug(`Annulation du flux ${streamChatId} non confirmée par l'API.`);
             });
         }
@@ -352,6 +384,8 @@ async function streamOnce(request, options) {
         body = {
             toolResults: request.toolResults,
             ...(options.content ? { content: options.content } : {}),
+            // Images d'outils MCP (captures) jointes aux résultats du même tour.
+            ...(Array.isArray(options.files) && options.files.length ? { files: [...options.files] } : {}),
             ...clientTools
         };
     } else {
@@ -432,6 +466,11 @@ async function streamOnce(request, options) {
     }
 
     try {
+        // Annulation précédente (Ctrl+C, flux coupé) encore en cours : l'attendre.
+        if (streamChatId && pendingCancels.has(streamChatId)) {
+            await pendingCancels.get(streamChatId);
+        }
+
         const response = await fetch(url, {
             method: "POST",
             headers: await apiHeaders(),
@@ -443,6 +482,12 @@ async function streamOnce(request, options) {
             const text = await response.text();
             const error = new Error(`HTTP ${response.status}: ${text.slice(0, 1200)}`);
             error.status = response.status;
+            if (isStreamActiveError(response.status, text)) {
+                // Flux orphelin côté serveur : on l'arrête, withRetry relance après un délai.
+                error.code = "STREAM_ACTIVE";
+                ui.debug(`Flux déjà actif sur ${streamChatId} : demande d'arrêt avant nouvel essai.`);
+                await releaseStream(streamChatId);
+            }
             throw error;
         }
         accepted = true;
@@ -478,12 +523,21 @@ async function streamOnce(request, options) {
             interrupted.cancelled = true;
             throw interrupted;
         }
+        // Flux coupé côté client (délai, réseau) après acceptation : la génération
+        // continue sur le serveur. On l'arrête pour que l'envoi suivant ne prenne pas un 409.
+        if (accepted && streamChatId && !completed && !error.serverEnded && error.code !== "STREAM_ACTIVE") {
+            await releaseStream(streamChatId);
+        }
         // Résultats déjà acceptés par l'API : un nouvel envoi répondrait à des appels
         // qui ne sont plus en attente (« toolResults must answer every pending call »).
         if (isResults && accepted) {
             error.retryable = false;
-            error.message = "Flux coupé après l'envoi des résultats d'outils (déjà reçus par l'API, pas de nouvel envoi). " +
-                `Renvoyez un message pour continuer. ${error.message}`;
+            // Erreur envoyée par le serveur dans le flux : ce n'est pas une coupure réseau,
+            // le message est précisé par sendToolResults.
+            if (!error.serverEnded) {
+                error.message = "Flux coupé après l'envoi des résultats d'outils (déjà reçus par l'API, pas de nouvel envoi). " +
+                    `Renvoyez un message pour continuer. ${error.message}`;
+            }
         } else if (!isResults && accepted && CONFIG.optim && error.retryable !== true) {
             // Message déjà accepté : le renvoyer le doublerait dans la conversation
             // (ou ouvrirait une seconde conversation, décomptée du quota quotidien).
@@ -603,8 +657,14 @@ async function readSse(reader, { armIdle, onEvent }) {
             ? streamError.error
             : streamError;
         const error = new Error(`Erreur du flux : ${JSON.stringify(streamError)}`);
+        // Le serveur a clos le flux lui-même : rien à annuler de son côté.
+        error.serverEnded = true;
         const code = details?.code ?? streamError?.code;
         if (code) error.code = code;
+        // Statut HTTP amont glissé dans le message (« 409 CONFLICT ... ») : conservé à part
+        // pour ne pas modifier la politique de relance basée sur error.status.
+        const upstream = /^(\d{3})\b/.exec(String(details?.message ?? streamError?.message ?? ""));
+        if (upstream) error.upstreamStatus = Number(upstream[1]);
         const retryable = details?.retryable ?? streamError?.retryable;
         if (typeof retryable === "boolean") error.retryable = retryable;
         // Violation de politique : jamais de relance (risque de suspension du compte).

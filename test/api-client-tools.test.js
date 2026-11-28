@@ -163,6 +163,27 @@ test("sendToolResults : 409 n'est jamais relancé", { concurrency: false }, asyn
     assert.equal(calls.length, 1);
 });
 
+test("sendToolResults joint les images d'outils (files) aux résultats", { concurrency: false }, async () => {
+    prepareAuth();
+    const calls = mockFetch(() => sse([["completed", { chat_id: "c-9", message: { content: "Je vois l'écran." } }]]));
+    const turn = await sendToolResults("c-9", [{ callId: "a", output: "[image]" }], { files: ["f-1", "f-2"] });
+    assert.equal(calls.length, 1);
+    assert.deepEqual(calls[0].body.files, ["f-1", "f-2"]);
+    assert.equal(turn.text, "Je vois l'écran.");
+});
+
+test("sendToolResults : files refusé (400), renvoi une seule fois sans images", { concurrency: false }, async () => {
+    prepareAuth();
+    const fail = () => new Response("files not allowed with toolResults", { status: 400 });
+    const ok = () => sse([["completed", { chat_id: "c-10", message: { content: "ok" } }]]);
+    const calls = mockFetch((n) => (n === 1 ? fail() : ok()));
+    const turn = await sendToolResults("c-10", [{ callId: "a", output: "x" }], { files: ["f-1"] });
+    assert.equal(calls.length, 2);
+    assert.deepEqual(calls[0].body.files, ["f-1"]);
+    assert.equal("files" in calls[1].body, false);
+    assert.equal(turn.text, "ok");
+});
+
 test("sendToolResults : 400 missing n'est pas relancé et est expliqué", { concurrency: false }, async () => {
     prepareAuth();
     const calls = mockFetch(() => new Response("missing: call_b", { status: 400 }));

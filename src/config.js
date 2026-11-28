@@ -21,7 +21,8 @@ const CONFIG = {
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:157.0) Gecko/20100101 Firefox/157.0",
 
     defaultAgentId: envInt("FS_AGENT_ID", -1002),
-    timeoutMs: 310_000,
+    // Durée maximale d'une requête (flux compris), même si des données arrivent : 1 à 60 minutes.
+    timeoutMs: Math.min(3_600_000, Math.max(60_000, envInt("FS_TIMEOUT_MS", 3_600_000))),
     firstByteTimeoutMs: envInt("FS_FIRST_BYTE_TIMEOUT_MS", 60_000),
     idleTimeoutMs: envInt("FS_IDLE_TIMEOUT_MS", 90_000),
 
@@ -32,7 +33,9 @@ const CONFIG = {
     autoCompactPercent: envInt("FS_AUTO_COMPACT", 85),
 
     // Serveurs MCP locaux : délai de démarrage et délai d'un appel (10 minutes au plus, comme run_command).
-    mcpTimeoutMs: Math.max(1000, envInt("FS_MCP_TIMEOUT_MS", 30_000)),
+    // Démarrage à 90 s : un serveur lancé par uvx/npx télécharge ses paquets au premier lancement
+    // (ex. windows-mcp : ~17 s d'installation, puis ~30 s d'initialisation), 30 s était trop court.
+    mcpTimeoutMs: Math.max(1000, envInt("FS_MCP_TIMEOUT_MS", 90_000)),
     mcpToolTimeoutMs: Math.min(600_000, Math.max(1000, envInt("FS_MCP_TOOL_TIMEOUT_MS", 120_000))),
 
     // Fichiers

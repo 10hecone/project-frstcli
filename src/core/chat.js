@@ -4,6 +4,7 @@ const { state, record, activateConversation } = require("../state");
 const { CONFIG } = require("../config");
 const { ui } = require("../ui-bridge");
 const api = require("../api/api");
+const mcpImages = require("../mcp/images");
 const shortContext = require("../project/short-context");
 const conversations = require("../project/conversations");
 const memory = require("../project/memory");
@@ -213,7 +214,10 @@ function limitCalls(calls) {
 async function sendResults(chatId, results, onDelta) {
     const spin = ui.spinner("Réflexion");
     try {
+        // Captures MCP de cette ronde : jointes tout de suite pour que l'IA les voie.
+        const files = await mcpImages.resultFiles();
         return await api.sendToolResults(chatId, results, {
+            ...(files.length ? { files } : {}),
             onDelta(text) {
                 spin.stop();
                 if (onDelta) onDelta(text);
