@@ -18,6 +18,7 @@ const MAX_SCRIPT_CHARS = 200;
 const MAX_NAME_CHARS = 200;
 const MAX_GIT_DEPTH = 32; // dossiers parents examinés pour trouver .git
 const MAX_MCP_NAMES_CHARS = 400;
+const MAX_ROBLOX_CHARS = 600;
 
 const PLATFORMS = { win32: "Windows", darwin: "macOS", linux: "Linux" };
 
@@ -48,7 +49,7 @@ function toolContract(hasMcp) {
 
 // Fichiers dont la date de modification invalide le cache
 // (en plus du dossier du projet et du HEAD Git).
-const WATCHED = ["package.json", ...LOCKFILES.map(([file]) => file)];
+const WATCHED = ["package.json", "default.project.json", ...LOCKFILES.map(([file]) => file)];
 
 /** Cache par projet : chemin -> { signature, text }. */
 const cache = new Map();
@@ -119,9 +120,52 @@ async function readBranch(headPath) {
     return "inconnue";
 }
 
+// Fichiers qui signalent un projet Roblox (Rojo, Wally, selene, StyLua, Luau, gestionnaires d'outils).
+const ROBLOX_MARKERS = ["default.project.json", "wally.toml", "selene.toml", "stylua.toml", ".stylua.toml", ".luaurc", "aftman.toml", "rokit.toml"];
+const MAX_ROJO_PATHS = 8;
+
+/** Chemins de l'arbre Rojo, en largeur : [{ name: "ReplicatedStorage.Shared", path: "src/shared" }]. */
+function rojoPaths(tree) {
+    const out = [];
+    const queue = [[tree, []]];
+    while (queue.length && out.length < MAX_ROJO_PATHS) {
+        const [node, names] = queue.shift();
+        if (!node || typeof node !== "object") continue;
+        if (typeof node.$path === "string" && names.length) out.push({ name: names.join("."), path: node.$path });
+        for (const [key, child] of Object.entries(node)) {
+            if (!key.startsWith("$") && names.length < 4) queue.push([child, [...names, key]]);
+        }
+    }
+    return out;
+}
+
+/** Ligne « - Roblox : … » (fichiers trouvés, arbre Rojo, vérification), ou null. Ne lance rien. */
+async function detectRoblox(workspace) {
+    const found = [];
+    for (const name of ROBLOX_MARKERS) if (await mtime(path.join(workspace, name))) found.push(name);
+    if (!found.length) return null;
+    let paths = [];
+    let tree = "";
+    if (found.includes("default.project.json")) {
+        try {
+            paths = rojoPaths(JSON.parse(await fs.readFile(path.join(workspace, "default.project.json"), "utf8")).tree);
+            if (paths.length) tree = ` ; arbre Rojo : ${paths.map(p => `${p.name} → ${p.path}`).join(", ")}`;
+        } catch {
+            tree = " ; default.project.json illisible";
+        }
+    }
+    // Dossiers du code d'après Rojo (évite d'analyser Packages/ installé par Wally).
+    const roots = [...new Set(paths.map(p => p.path.split(/[\\/]/)[0]).filter(Boolean))].join(" ") || ".";
+    const checks = [];
+    if (found.includes("selene.toml")) checks.push(`selene ${roots}`);
+    if (found.some(name => name.endsWith("stylua.toml"))) checks.push(`stylua --check ${roots}`);
+    const check = checks.length ? ` ; vérification : ${checks.join(", ")}` : "";
+    return clip(clean(`- Roblox : ${found.join(", ")}${tree}${check}`), MAX_ROBLOX_CHARS);
+}
+
 /**
  * Environnement du projet, sans lancer de commande :
- * { platform, git: { branch } | null, packageManager, testCommand, testScript }.
+ * { platform, git: { branch } | null, packageManager, testCommand, testScript, roblox }.
  * options.git : résultat de findGit déjà calculé (sinon recherché ici).
  */
 async function detectEnvironment(workspace, { git } = {}) {
@@ -131,7 +175,8 @@ async function detectEnvironment(workspace, { git } = {}) {
     return {
         platform: process.platform,
         git: repo ? { branch: await readBranch(repo.headPath) } : null,
-        ...pkg
+        ...pkg,
+        roblox: await detectRoblox(workspace)
     };
 }
 
@@ -176,6 +221,7 @@ function render(workspace, env, entries, budget = SHORT_CONTEXT_CHARS) {
         const script = clip(clean(env.testScript), MAX_SCRIPT_CHARS);
         lines.push(`- Tests : ${env.testCommand} (script « ${script} »)`);
     }
+    if (env.roblox) lines.push(env.roblox);
     lines.push(entries.length ? "Premier niveau du projet :" : "Premier niveau du projet : (vide)");
 
     const more = count => `\n… (${count} autre${count > 1 ? "s" : ""})`;

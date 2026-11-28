@@ -176,3 +176,23 @@ test("formatClientResult : recherche groupée par fichier et liste en arbre (opt
         "Dossier : .\nsrc/\n  tools/\n    a.js\nb.js"
     );
 });
+
+test("buildShortContext : préréglage Roblox (Rojo, selene, Wally)", async () => {
+    const dir = await tempDir();
+    const project = { name: "jeu", tree: { $className: "DataModel", ReplicatedStorage: { Shared: { $path: "src/shared" } }, ServerScriptService: { Server: { $path: "src/server" } } } };
+    await fs.writeFile(path.join(dir, "default.project.json"), JSON.stringify(project));
+    await fs.writeFile(path.join(dir, "selene.toml"), "std = \"roblox\"\n");
+    await fs.writeFile(path.join(dir, "wally.toml"), "[package]\n");
+
+    clearShortContextCache();
+    const text = await buildShortContext(dir, { mcpServers: async () => [] });
+
+    assert.match(text, /- Roblox : default\.project\.json, wally\.toml, selene\.toml/);
+    assert.ok(text.includes("ReplicatedStorage.Shared → src/shared"), "arbre Rojo");
+    assert.ok(text.includes("vérification : selene src"), "racines d'après Rojo");
+    assert.ok(!text.includes("stylua"), "pas de StyLua sans configuration");
+
+    const plain = await tempDir();
+    clearShortContextCache();
+    assert.ok(!(await buildShortContext(plain, { mcpServers: async () => [] })).includes("Roblox"));
+});

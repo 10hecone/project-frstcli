@@ -18,6 +18,7 @@ Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Extrait renvoyé par `edit_file` : ±1 ligne, 15 lignes au plus ; lectures identiques d'un même tour exécutées une seule fois.
 - Outils Roblox connus de la politique des commandes : `selene`, `stylua --check`, `luau-lsp analyze`, `rojo build`/`sourcemap` lancés sans confirmation ; `rojo serve` suggère `bg-run`.
 - Sortie coupée d'un linter Luau : bilan des diagnostics selene / luau-lsp par règle et par fichier (« 42 × unused_variable »).
+- Contexte court : ligne « Roblox » quand le projet contient `default.project.json`, `wally.toml`, `selene.toml`, `.luaurc`… (arbre Rojo et commandes de vérification sur les dossiers du code).
 - Images des outils MCP dans la TUI : jointes aux résultats d'outils du même tour, comme dans l'application (envoi par fichier temporaire, `mcpImages.fileUploader`).
 
 ## [Non publié] — images des outils MCP (application)
