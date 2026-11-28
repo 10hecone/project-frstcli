@@ -148,7 +148,7 @@ $ cd mon-projet && frst
 | `/tree [dossier]` | Liste un dossier sur deux niveaux |
 | `/read <fichier>` | Affiche un fichier |
 | `/index [force\|show]` | Résume le projet avec l'IA et enregistre `RESUME.md` (`force` refait tout, `show` l'affiche) |
-| `/init` | Crée `FRSTCLI.md` (instructions du projet), sans écraser un fichier existant |
+| `/init [roblox]` | Crée `FRSTCLI.md` (instructions du projet), sans écraser un fichier existant ; `roblox` ajoute les hooks Luau (voir Hooks) |
 | `/memory [open]` | `FRSTCLI.md` chargés, notes et dernières actions ; `open` ouvre `FRSTCLI.md` |
 | `/remember <texte>` | Ajoute une note au projet |
 | `/forget <n\|all>` | Supprime une note du projet (ou toutes) |
@@ -227,6 +227,7 @@ Comme dans Claude Code, une commande peut être lancée automatiquement après c
 - `matcher` : expression sur le nom de l'outil (tous les outils d'écriture si absent) ; `glob` : filtre sur le fichier ; `{file}` : chemin relatif du fichier modifié ; `timeout` en secondes (60 par défaut, 600 au maximum).
 - Pas de shell : la commande est découpée comme celles de `run_command` (pas de `&&`, `|` ni redirection) et les programmes interdits (`node -e`…) sont refusés.
 - Un hook du projet ne tourne que dans un dossier de confiance, après ton accord. La réponse est mémorisée (`hook-approvals.json`) et redemandée si la définition change.
+- Projet Roblox : `/init roblox` écrit `FRSTCLI.md` avec une section Roblox et, s'il n'existe pas encore, `.frst/settings.json` avec `selene {file}` et `stylua --check {file}` sur `*.{luau,lua}`. Les deux programmes doivent être installés (Rokit, Aftman…).
 
 ### Vrai shell pour `run_command`
 

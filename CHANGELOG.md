@@ -19,6 +19,7 @@ Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Outils Roblox connus de la politique des commandes : `selene`, `stylua --check`, `luau-lsp analyze`, `rojo build`/`sourcemap` lancés sans confirmation ; `rojo serve` suggère `bg-run`.
 - Sortie coupée d'un linter Luau : bilan des diagnostics selene / luau-lsp par règle et par fichier (« 42 × unused_variable »).
 - Contexte court : ligne « Roblox » quand le projet contient `default.project.json`, `wally.toml`, `selene.toml`, `.luaurc`… (arbre Rojo et commandes de vérification sur les dossiers du code).
+- `/init roblox` : `FRSTCLI.md` avec une section Roblox et `.frst/settings.json` avec les hooks `selene {file}` et `stylua --check {file}` sur `*.{luau,lua}` (jamais d'écrasement).
 - Images des outils MCP dans la TUI : jointes aux résultats d'outils du même tour, comme dans l'application (envoi par fichier temporaire, `mcpImages.fileUploader`).
 
 ## [Non publié] — images des outils MCP (application)

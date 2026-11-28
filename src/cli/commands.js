@@ -261,15 +261,24 @@ async function handleCommand(input) {
     case "/init": {
       if (!requireFolder()) break;
 
-      const { initInstructions } = require("../project/instructions");
+      const { initInstructions, initRobloxSettings } = require("../project/instructions");
       const { detectPackageInfo } = require("../project/package-info");
       const { testCommand } = await detectPackageInfo(workspace.root);
-      const result = await initInstructions(workspace.root, { testCommand });
+      const roblox = value === "roblox";
+      const result = await initInstructions(workspace.root, { testCommand, roblox });
       ui.info(
         result.created
           ? `FRSTCLI.md créé : ${result.path}. Complète-le, il sera lu au début de chaque conversation.`
           : `FRSTCLI.md existe déjà : ${result.path}. Je ne l'ai pas modifié.`,
       );
+      if (roblox) {
+        const settings = await initRobloxSettings(workspace.root);
+        ui.info(
+          settings.created
+            ? `Hooks Luau (selene, stylua --check) écrits dans ${settings.path} : approbation demandée au premier lancement.`
+            : `${settings.path} existe déjà : ajoute les hooks Luau à la main (README, section Hooks).`,
+        );
+      }
       break;
     }
 

@@ -6,7 +6,38 @@ const path = require("node:path");
 const INSTRUCTIONS_NAME = "FRSTCLI.md";
 const MAX_INSTRUCTIONS_CHARS = 8_000;
 
-function template({ testCommand } = {}) {
+// Section ajoutée par /init roblox.
+const ROBLOX_SECTION = [
+    "## Roblox",
+    "- Code synchronisé par Rojo (default.project.json) ; ne pas modifier Packages/ (Wally)",
+    "- Vérification : `selene src` et `stylua --check src` (hooks dans .frst/settings.json)",
+    "- Modules en `--!strict`, un module par fichier",
+    ""
+];
+
+// Hooks écrits par /init roblox dans .frst/settings.json (approuvés au premier lancement).
+const ROBLOX_HOOKS = {
+    PostToolUse: [
+        { matcher: "edit_file|write_file", glob: "*.{luau,lua}", command: "selene {file}", timeout: 30 },
+        { matcher: "edit_file|write_file", glob: "*.{luau,lua}", command: "stylua --check {file}", timeout: 30 }
+    ]
+};
+
+/** Crée .frst/settings.json avec les hooks Luau s'il n'existe pas. Ne remplace jamais un fichier existant. */
+async function initRobloxSettings(workspace) {
+    if (!workspace) throw new Error("Aucun projet sélectionné.");
+    const target = path.join(workspace, ".frst", "settings.json");
+    await fs.mkdir(path.dirname(target), { recursive: true });
+    try {
+        await fs.writeFile(target, `${JSON.stringify({ hooks: ROBLOX_HOOKS }, null, 2)}\n`, { encoding: "utf8", flag: "wx" });
+        return { created: true, path: target };
+    } catch (error) {
+        if (error.code === "EEXIST") return { created: false, path: target };
+        throw error;
+    }
+}
+
+function template({ testCommand, roblox = false } = {}) {
     return [
         "# Instructions du projet",
         "",
@@ -16,6 +47,7 @@ function template({ testCommand } = {}) {
         "## Commandes",
         `- Tests : ${testCommand || "(à compléter)"}`,
         "",
+        ...(roblox ? ROBLOX_SECTION : []),
         "## Conventions",
         "- Langue des messages et commentaires : français",
         "- Format des commits : `prefixe: description en minuscules`",
@@ -101,6 +133,8 @@ module.exports = {
     instructionFiles,
     loadInstructions,
     instructionsBlock,
+    initRobloxSettings,
+    ROBLOX_HOOKS,
     initInstructions,
     template
 };
