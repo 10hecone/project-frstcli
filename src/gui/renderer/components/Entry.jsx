@@ -1,6 +1,6 @@
 import { AssistantText } from "./AssistantText.jsx";
 import { Diff } from "./Diff.jsx";
-import { displayText } from "../lib/entries.js";
+import { displayText, stripAnsi } from "../lib/entries.js";
 
 /**
  * Rendu d'une entrée du transcript. Les types viennent de src/tui/store.js
@@ -49,7 +49,7 @@ export function Entry({ entry }) {
             );
 
         case "result":
-            return <div className={`result ${entry.tone || ""}`}>{entry.text}</div>;
+            return <div className={`result ${entry.tone || ""}`}>{stripAnsi(entry.text)}</div>;
 
         case "plan":
             return (
@@ -71,14 +71,14 @@ export function Entry({ entry }) {
                             … {entry.hidden} ligne(s) masquée(s){"\n"}
                         </span>
                     ) : null}
-                    {(entry.lines || []).join("\n")}
+                    {stripAnsi((entry.lines || []).join("\n"))}
                 </pre>
             );
 
         case "info":
         case "warn":
         case "error":
-            return <div className={`notice ${entry.type}${entry.debug ? " debug" : ""}`}>{entry.text}</div>;
+            return <div className={`notice ${entry.type}${entry.debug ? " debug" : ""}`}>{stripAnsi(entry.text)}</div>;
 
         default:
             return null;

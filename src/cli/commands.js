@@ -292,8 +292,8 @@ async function handleCommand(input) {
         spin.stop();
       }
       const mark = { ok: c.green("ok"), warn: c.yellow("!!"), fail: c.red("KO") };
-      ui.print(c.bold("Diagnostic"));
-      for (const row of rows) ui.print(`  ${mark[row.status]} ${row.label.padEnd(9)} ${row.detail}`);
+      ui.print([c.bold("Diagnostic"), ...rows.map((row) => `  ${mark[row.status]} ${row.label.padEnd(9)} ${row.detail}`)]);
+      // Un seul bloc : l'application affiche chaque appel à print dans son propre cadre.
       break;
     }
 
@@ -695,8 +695,7 @@ async function handleCommand(input) {
 
     case "/cost": {
       const { describeCost } = require("../core/cost");
-      ui.print(c.bold("Coût de la session"));
-      describeCost().forEach((line) => ui.print(`  ${line}`));
+      ui.print([c.bold("Coût de la session"), ...describeCost().map((line) => `  ${line}`)]);
       break;
     }
 

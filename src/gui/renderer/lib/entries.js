@@ -144,6 +144,12 @@ export function toSegments(lines = []) {
     return segments.filter((segment) => segment.kind === "code" || segment.lines.some((line) => line.trim()));
 }
 
+// Séquences de couleur du terminal (commandes partagées avec la CLI) : illisibles dans l'application.
+const ANSI_PATTERN = /\x1b\[[0-?]*[ -/]*[@-~]/g;
+
+/** Retire les couleurs ANSI d'un texte. */
+export const stripAnsi = (text) => String(text ?? "").replace(ANSI_PATTERN, "");
+
 /** Texte lisible pour un argument d'outil ou un élément de plan. */
 export function displayText(value) {
     if (value == null) return "";

@@ -17,7 +17,13 @@ function loadRendererModule(relative) {
     return mod.exports;
 }
 
-const { groupActivity, failedSteps } = loadRendererModule("lib/entries.js");
+const { groupActivity, failedSteps, stripAnsi } = loadRendererModule("lib/entries.js");
+
+test("stripAnsi : couleurs du terminal retirées (sortie de /doctor)", () => {
+    assert.equal(stripAnsi("\x1b[1mDiagnostic\x1b[0m"), "Diagnostic");
+    assert.equal(stripAnsi("  \x1b[32mok\x1b[39m Node"), "  ok Node");
+    assert.equal(stripAnsi(undefined), "");
+});
 
 test("activité : outils consécutifs regroupés en étapes", () => {
     const items = groupActivity([
