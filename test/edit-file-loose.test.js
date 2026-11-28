@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { findLoose, stripLineNumbers } = require("../src/tools/fs/edit-file");
+const { findLoose, stripLineNumbers, withExcerpt } = require("../src/tools/fs/edit-file");
 
 test("findLoose : tolère une indentation différente", () => {
     const text = "function f() {\n\tif (a) {\n\t\treturn 1;\n\t}\n}\n";
@@ -35,4 +35,12 @@ test("stripLineNumbers : laisse le texte sans numéros sur toutes les lignes", (
     assert.equal(stripLineNumbers("x\ny"), null);
     // Numéros non croissants : sans doute des données (TSV), pas des numéros de ligne.
     assert.equal(stripLineNumbers("5\ta\n3\tb"), null);
+});
+
+test("withExcerpt : une ligne de contexte, rien au-delà de 15 lignes", () => {
+    const before = "a\nb\nc\nd\ne\n";
+    const after = before.replace("c", "C");
+    assert.deepEqual(withExcerpt(before, after, "c", "C").excerpt, { first: 2, last: 4, text: "2\tb\n3\tC\n4\td" });
+    const long = Array.from({ length: 14 }, (_, i) => `l${i}`).join("\n");
+    assert.deepEqual(withExcerpt(before, before.replace("c", long), "c", long), {});
 });

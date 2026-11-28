@@ -213,6 +213,30 @@ test("lectures consécutives : en parallèle, résultats dans l'ordre des appels
     }
 });
 
+test("lectures identiques dans un tour : exécutées une seule fois", async () => {
+    const env = setup({
+        turns: [
+            turn("", [
+                call("r1", "read_file", { path: "a" }),
+                call("r2", "read_file", { path: "a" }),
+                call("r3", "read_file", { path: "b" }),
+            ]),
+            turn("ok"),
+        ],
+        runTool: (name, args) => ({ done: args.path }),
+    });
+    try {
+        await chat.send("go");
+        assert.equal(env.log.runClientTool.length, 2);
+        const results = env.log.sendToolResults[0].results;
+        assert.deepEqual(results.map((r) => r.callId), ["r1", "r2", "r3"]);
+        assert.match(results[1].output, /identique/);
+        assert.equal(JSON.parse(results[2].output).done, "b");
+    } finally {
+        env.restore();
+    }
+});
+
 test("écritures : une par une, et elles séparent les groupes de lectures", async () => {
     const journal = [];
     const env = setup({

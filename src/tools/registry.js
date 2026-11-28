@@ -261,6 +261,10 @@ function formatReadFile(r) {
     const last = first + lines.length - 1;
 
     if (r.unchanged) return `Fichier : ${r.path} (${r.total_lines} ligne(s)) — ${r.message}`;
+    if (r.outline !== undefined) {
+        const plan = r.outline ? `Plan :\n${r.outline}` : "(aucune déclaration repérée)";
+        return `Fichier : ${r.path} (${r.total_lines} ligne(s)) — ${r.message}\n${plan}`;
+    }
 
     const out = [
         empty

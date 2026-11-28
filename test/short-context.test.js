@@ -83,7 +83,7 @@ test("read_file coupe sur une fin de ligne, next_line permet de reprendre, forma
     state.workspace = dir;
     CONFIG.maxReadChars = 20;
 
-    const first = await readFile({ path: "f.txt" });
+    const first = await readFile({ path: "f.txt", start_line: 1 });
     assert.equal(first.truncated, true);
     assert.deepEqual(first.range, [1, 4]);
     assert.equal(first.next_line, 5);
@@ -99,6 +99,24 @@ test("read_file coupe sur une fin de ligne, next_line permet de reprendre, forma
     assert.equal(rest.truncated, false);
     assert.equal(rest.next_line, null);
     assert.match(rest.content, /^eeee/);
+});
+
+test("read_file : gros fichier sans plage, plan du fichier au lieu du contenu", async (t) => {
+    const dir = await tempDir();
+    await fs.writeFile(path.join(dir, "gros.js"), `function a() {}\n${"// x\n".repeat(20)}class B {}\n`);
+    const saved = { workspace: state.workspace, max: CONFIG.maxReadChars };
+    t.after(() => {
+        state.workspace = saved.workspace;
+        CONFIG.maxReadChars = saved.max;
+    });
+    state.workspace = dir;
+    CONFIG.maxReadChars = 50;
+
+    const text = formatClientResult("read_file", await readFile({ path: "gros.js" }));
+    assert.match(text, /lis une plage/);
+    assert.match(text, /^1\tfunction a\(\) \{\}$/m);
+    assert.match(text, /^22\tclass B \{\}$/m);
+    assert.doesNotMatch(text, /\/\/ x/);
 });
 
 test("read_file coupe une ligne très longue et le signale", async (t) => {

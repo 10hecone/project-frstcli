@@ -33,7 +33,7 @@ function toolContract(hasMcp) {
         "- Méthode : search_files, read_file sur la plage utile, edit_file, puis vérification (tests, commande) ; appels indépendants regroupés dans un même tour.",
         "- Chemins relatifs au projet ; '.' = racine. list_directory : profondeur 1 à 3.",
         ...(CONFIG.optim ? [
-            "- read_file d'un fichier déjà lu en entier et inchangé : contenu non renvoyé (lire une plage si besoin). edit_file renvoie un extrait numéroté : inutile de relire."
+            "- Fichier déjà lu et inchangé : contenu non renvoyé. edit_file renvoie un extrait : ne pas relire."
         ] : []),
         "- read_file : lignes inclusives à partir de 1 (offset/limit acceptés). edit_file ne demande pas de lecture préalable (old_text exact suffit) ; write_file sur un fichier existant non lu en entier n'écrit rien et renvoie son contenu : relancer ensuite. Le préfixe « N<tab> » n'est pas dans le fichier.",
         `- search_files : regex insensible à la casse (A|B possible), 'literal:<texte>' pour un texte exact, 'files:<motif>' pour la liste des fichiers ; ${CONFIG.maxSearchResults} résultats au plus, réduire avec path/glob si tronqué.`,

@@ -140,8 +140,8 @@ async function editFile(args = {}) {
 }
 
 // Au-delà, pas d'extrait : le modèle relira la plage s'il en a besoin.
-const MAX_EXCERPT_LINES = 40;
-const EXCERPT_CONTEXT = 2;
+const MAX_EXCERPT_LINES = 15;
+const EXCERPT_CONTEXT = 1;
 
 /**
  * Extrait numéroté (« N<tab>texte ») autour du premier remplacement, dans le fichier modifié :

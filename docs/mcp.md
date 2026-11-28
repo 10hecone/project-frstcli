@@ -126,7 +126,7 @@ Pour les serveurs http et sse qui l'exigent : `/mcp login <nom>`. Le CLI utilise
 - Délais : démarrage `FS_MCP_TIMEOUT_MS` (90 s par défaut), appel `FS_MCP_TOOL_TIMEOUT_MS` (120 s par défaut, 10 min au plus). Le champ `timeout` d'un serveur remplace le délai d'appel.
 - Reconnexion http et sse : 5 essais, attente doublée à partir de 1 s.
 - Les notifications `list_changed` vident le cache des listes.
-- La sortie renvoyée au modèle est limitée à 16 000 caractères, comme celle de `run_command`.
+- La sortie renvoyée au modèle est limitée à 6 000 caractères, comme celle de `run_command` (sans journal complet).
 - Tout ce qui vient d'un serveur est une donnée non fiable : texte nettoyé (caractères de contrôle), plafonné, étiqueté comme provenant du serveur, secrets masqués.
 - Bibliothèque : `@modelcontextprotocol/sdk` (v1, version épinglée).
 

@@ -27,6 +27,25 @@ test("collecteur : sans erreur au milieu, marqueur simple", () => {
     assert.doesNotMatch(output, /lignes d'erreur/);
 });
 
+test("collecteur : sortie tronquée écrite en entier dans .frst-tmp/", () => {
+    const fs = require("node:fs");
+    const os = require("node:os");
+    const path = require("node:path");
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "frst-log-"));
+    try {
+        const collector = createCollector(null, { logRoot: root });
+        const text = Array.from({ length: 3000 }, (_, i) => `ligne ${i}`).join("\n");
+        collector.push(text);
+        const { output, truncated } = collector.render();
+        assert.equal(truncated, true);
+        assert.ok(output.length < 7000);
+        const rel = output.match(/sortie complète : (\S+)/)[1];
+        assert.equal(fs.readFileSync(path.join(root, rel), "utf8"), text);
+    } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+    }
+});
+
 const NODE = process.execPath;
 
 test("filterEnv retire les variables sensibles", () => {

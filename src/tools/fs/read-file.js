@@ -11,6 +11,21 @@ const { workspace } = require("../../core/workspace");
 // Au-delà, une ligne est coupée (fichier minifié, JSON sur une seule ligne...).
 const MAX_LINE_CHARS = 2000;
 
+// Déclarations repérées pour le plan d'un gros fichier (JS/TS, Luau/Lua, Python, Rust, Markdown…).
+const DECLARATION = /^(?: {0,4}|\t)(?:(?:export|default|public|private|static|async|local|pub)\s+)*(?:function\b|class\b|def\b|interface\b|enum\b|struct\b|fn\b|impl\b|module\.exports\b|const\s+\w+\s*=\s*(?:async\s*)?(?:\(|function\b)|#{1,3}\s)/;
+const MAX_OUTLINE_LINES = 150;
+const MAX_OUTLINE_LINE_CHARS = 120;
+
+/** Plan « N<tab>déclaration » d'un fichier, borné. */
+function outlineOf(text) {
+    const out = [];
+    const lines = text.split("\n");
+    for (let i = 0; i < lines.length && out.length < MAX_OUTLINE_LINES; i++) {
+        if (DECLARATION.test(lines[i])) out.push(`${i + 1}\t${lines[i].trimEnd().slice(0, MAX_OUTLINE_LINE_CHARS)}`);
+    }
+    return out.join("\n");
+}
+
 /** Dernière lecture complète renvoyée au modèle, par fichier : { chatId, hash }. */
 const sentReads = new Map();
 
@@ -72,6 +87,21 @@ async function readFile(args = {}) {
         // Vue incomplète : write_file ne doit pas écraser le fichier sur cette base.
         partial = true;
         message = `${longLines} ligne(s) de plus de ${MAX_LINE_CHARS} caractères coupée(s).`;
+    }
+
+    // Gros fichier lu sans plage : plan du fichier au lieu des 30 000 premiers caractères.
+    if (range === null && content.length > CONFIG.maxReadChars) {
+        memory.rememberFile(rel, text, { partial: true });
+        return {
+            path: rel,
+            total_lines: total,
+            range: null,
+            truncated: true,
+            next_line: 1,
+            content: "",
+            outline: outlineOf(text),
+            message: `Fichier de ${text.length} caractères, trop long pour une lecture complète : lis une plage (start_line/end_line) ou cherche avec search_files.`
+        };
     }
 
     if (content.length > CONFIG.maxReadChars) {
@@ -145,4 +175,4 @@ function describe(a) {
         : a.path;
 }
 
-module.exports = { name: "read_file", run: readFile, check, describe, readFile, sentReads };
+module.exports = { name: "read_file", run: readFile, check, describe, readFile, sentReads, outlineOf };

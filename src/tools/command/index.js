@@ -113,7 +113,8 @@ function runSegment(segment, options) {
         captureStdout: options.pipeStdout,
         discardStdout: segment.discardStdout,
         discardStderr: segment.discardStderr,
-        stderrToStdout: segment.stderrToStdout
+        stderrToStdout: segment.stderrToStdout,
+        logRoot: workspace.root
     });
 }
 

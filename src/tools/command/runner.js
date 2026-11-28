@@ -1,6 +1,8 @@
 "use strict";
 
 const { spawn } = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
 
 const { IS_WINDOWS, filterEnv, killTree, resolveProgram } = require("./program");
 const { createTapDigest } = require("./tap-digest");
@@ -16,8 +18,11 @@ const MIN_TIMEOUT_MS = 1000;
 const MAX_TIMEOUT_MS = 600000;
 
 // Début et fin de la sortie gardés (la fin contient souvent la stack trace ou le résumé des tests).
-const HEAD_CHARS = 8000;
-const TAIL_CHARS = 8000;
+// Au-delà, la sortie complète est écrite dans .frst-tmp/ (si logRoot est fourni) et son chemin indiqué.
+const HEAD_CHARS = 3000;
+const TAIL_CHARS = 3000;
+const MAX_LOG_CHARS = 2000000;
+const LOG_DIR = ".frst-tmp";
 const MAX_OUTPUT_CHARS = HEAD_CHARS + TAIL_CHARS;
 const MAX_LIVE_LINES = 200;
 const MAX_PENDING_LINE = 4000;
@@ -28,8 +33,25 @@ const MAX_ERROR_LINE_CHARS = 300;
 
 const LIVE_SUSPENDED = "[affichage direct suspendu, sortie complète renvoyée au modèle]";
 
+let logCount = 0;
+
+/** Écrit la sortie complète dans .frst-tmp/out-<n>.log ; renvoie le chemin relatif, ou null. */
+function writeLog(root, text, cut) {
+    if (!root || !text) return null;
+    const rel = `${LOG_DIR}/out-${process.pid}-${++logCount}.log`;
+    try {
+        fs.mkdirSync(path.join(root, LOG_DIR), { recursive: true });
+        fs.writeFileSync(path.join(root, rel), cut ? `${text}\n[... journal limité à ${MAX_LOG_CHARS} caractères ...]\n` : text, "utf8");
+        return rel;
+    } catch {
+        return null;
+    }
+}
+
 /** Garde le début, un tampon glissant de la fin et le total ; affiche les lignes en direct. */
-function createCollector(onLine) {
+function createCollector(onLine, { logRoot = null } = {}) {
+    const full = [];
+    let fullChars = 0;
     let head = "";
     let tail = "";
     let total = 0;
@@ -83,6 +105,10 @@ function createCollector(onLine) {
     return {
         push(text) {
             total += text.length;
+            if (logRoot && fullChars < MAX_LOG_CHARS) {
+                full.push(text);
+                fullChars += text.length;
+            }
             tap.push(text);
             scanErrors(text);
 
@@ -123,9 +149,11 @@ function createCollector(onLine) {
             const omitted = total - head.length - tail.length;
             const tailStart = total - tail.length;
             const lost = middleErrors.filter(e => e.offset < tailStart).map(e => e.text);
-            const marker = lost.length
+            let marker = lost.length
                 ? `[... ${omitted} caractères omis ; lignes d'erreur de cette partie :]\n${lost.join("\n")}\n[... fin des lignes d'erreur omises ...]`
                 : `[... ${omitted} caractères omis ...]`;
+            const log = writeLog(logRoot, full.join(""), fullChars < total);
+            if (log) marker += `\n[sortie complète : ${log} (read_file avec une plage, ou search_files)]`;
 
             return {
                 output: `${head}\n${marker}\n${tail}`,
@@ -159,7 +187,8 @@ async function runProcess({
     discardStdout = false,
     discardStderr = false,
     stderrToStdout = false,
-    extraEnv = null
+    extraEnv = null,
+    logRoot = null
 } = {}) {
     const MAX_PIPE_CHARS = 1000000;
     let stdoutText = "";
@@ -169,7 +198,7 @@ async function runProcess({
     const env = { ...filterEnv(), ...(extraEnv || {}) };
     const target = resolveProgram(file, args, cwd, env);
     const limit = clampTimeout(timeoutMs);
-    const collector = createCollector(onLine);
+    const collector = createCollector(onLine, { logRoot });
     const started = Date.now();
 
     return new Promise(resolve => {

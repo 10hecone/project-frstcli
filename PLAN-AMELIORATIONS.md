@@ -12,7 +12,7 @@ Légende : **P0** urgent, **P1** prioritaire, **P2** utile, **P3** plus tard. Ef
 |---|---|---|
 | L'API n'accepte que 6 outils client, dans un ordre fixe | `tools/registry.js` (`CLIENT_TOOLS`), `docs/sdkapi.md` l.237 | Toute nouvelle capacité passe par une **commande virtuelle** dans `run_command` (`mcp-call`, `todo`, `bg-run`, `tmp`) |
 | L'API ne renvoie pas les tokens | `core/chat.js` (`reportUsage`), `BENCH-RESULTS.md` | Le coût est estimé (caractères / 3,5) : pas de vrai suivi du budget |
-| Sortie d'une commande : 16 000 caractères ; résultat : 40 000 ; envoi : 120 000 | `command/output.js`, `core/chat.js` | Une seule grosse sortie (lint, suite de tests) coûte plus que toutes les autres optimisations réunies (banc du 18/11) |
+| Sortie d'une commande : 16 000 caractères (6 000 + journal complet depuis 5.1) ; résultat : 40 000 ; envoi : 120 000 | `command/output.js`, `core/chat.js` | Une seule grosse sortie (lint, suite de tests) coûte plus que toutes les autres optimisations réunies (banc du 18/11) |
 | Hooks : seulement `PostToolUse` | `core/hooks.js` (`EVENTS`) | Pas de `PreToolUse`, `UserPromptSubmit`, `Stop`, `SessionStart` |
 | Sous-agents : affichage présent (TUI, GUI), moteur absent | `SubagentList.jsx`, `TaskPanel.jsx`, `cli/ui.js` ; pas de `delegate.js` | Code mort côté interface |
 | `src/tools/web/` est vide | | Pas de lecture de page web (seule la recherche web du chat existe, `/web on`) |
@@ -136,12 +136,12 @@ Légende : **P0** urgent, **P1** prioritaire, **P2** utile, **P3** plus tard. Ef
 
 ### 5.1 Réduire ce qui est envoyé (le vrai levier selon le banc)
 
-- [ ] **Plafond adaptatif des sorties de commande** (S) : 16 000 → 6 000 caractères par défaut ; au-delà, sortie complète écrite dans `.frst-tmp/out-<n>.log` et seul un résumé (erreurs, fin) est renvoyé, avec le chemin pour lire la suite.
+- [x] **Plafond adaptatif des sorties de commande** (S) : 16 000 → 6 000 caractères par défaut ; au-delà, sortie complète écrite dans `.frst-tmp/out-<n>.log` et seul un résumé (erreurs, fin) est renvoyé, avec le chemin pour lire la suite. **Fait :** 3 000 + 3 000 caractères ; au-delà, sortie complète (2 Mo au plus) dans `.frst-tmp/out-<pid>-<n>.log`, chemin indiqué dans le marqueur, fichier suivi et supprimé en fin de demande (`runner.js`, test ajouté).
 - [ ] **Résumés spécialisés** (M) : `tap-digest.js` existe pour les tests ; ajouter linters (regroupés par règle), `tsc`, compilation, `npm install` (seulement avertissements et erreurs), `git log/diff` longs.
-- [ ] **Extrait d'`edit_file` réduit** (S) : ±1 ligne, 15 lignes au plus, ou seulement si la modification touche plusieurs lignes (pistes 3 du banc).
-- [ ] **Consignes du contrat d'outils raccourcies** (S) : objectif < 150 caractères (piste 4 du banc).
-- [ ] **Dédoublonnage dans une ronde** (S) : deux `read_file` identiques dans la même ronde → un seul résultat.
-- [ ] **Avertissement avant une grosse lecture** (S) : `read_file` d'un fichier > 30 000 caractères sans plage → renvoyer le plan du fichier (fonctions, lignes) et demander une plage.
+- [x] **Extrait d'`edit_file` réduit** (S) : ±1 ligne, 15 lignes au plus, ou seulement si la modification touche plusieurs lignes (pistes 3 du banc). **Fait :** ±1 ligne, 15 lignes au plus (`edit-file.js`, test `withExcerpt`).
+- [x] **Consignes du contrat d'outils raccourcies** (S) : objectif < 150 caractères (piste 4 du banc). **Fait :** la consigne ajoutée par l'optimisation passe de 170 à 100 caractères ; les autres consignes sont gardées (comportement non mesuré).
+- [x] **Dédoublonnage dans une ronde** (S) : deux `read_file` identiques dans la même ronde → un seul résultat. **Fait :** lectures identiques d'un même groupe exécutées une fois, le doublon reçoit une ligne courte (`chat.js`, test ajouté).
+- [x] **Avertissement avant une grosse lecture** (S) : `read_file` d'un fichier > 30 000 caractères sans plage → renvoyer le plan du fichier (fonctions, lignes) et demander une plage. **Fait :** `read_file` sans plage d'un fichier > `maxReadChars` renvoie le plan (déclarations JS/Luau/Python/Rust/Markdown avec numéros de ligne) et demande une plage ; les fichiers minifiés restent lus avec les lignes coupées.
 
 ### 5.2 Choisir le bon modèle
 

@@ -142,6 +142,8 @@ function report(call, outcome) {
  *   une lecture voit toujours les modifications demandées avant elle.
  * - Refus de l'utilisateur, arguments invalides, outil non proposé ou erreur : isError.
  */
+const DUPLICATE = Symbol("lecture en double");
+
 async function executeCalls(calls, allowed) {
     const results = [];
     let reads = [];
@@ -151,12 +153,19 @@ async function executeCalls(calls, allowed) {
         const group = reads;
         reads = [];
 
-        const settled = await Promise.allSettled(
-            group.map(call => registry.runClientTool(call.name, call.arguments, allowed))
-        );
+        // Lecture identique à une autre du même groupe : exécutée et renvoyée une seule fois.
+        const seen = new Set();
+        const settled = await Promise.allSettled(group.map(call => {
+            const key = `${call.name}\n${JSON.stringify(call.arguments)}`;
+            if (seen.has(key)) return Promise.resolve(DUPLICATE);
+            seen.add(key);
+            return registry.runClientTool(call.name, call.arguments, allowed);
+        }));
         group.forEach((call, i) => {
             ui.tool(call.name, registry.describeClientCall(call.name, call.arguments));
-            results.push(report(call, settled[i]));
+            results.push(settled[i].value === DUPLICATE
+                ? { callId: call.callId, output: "Appel identique à un précédent de ce tour : résultat non répété." }
+                : report(call, settled[i]));
         });
     }
 
