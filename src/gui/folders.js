@@ -36,9 +36,25 @@ function createFolders({
     async function resolveDir(input) {
         const dir = String(input ?? "").trim();
         if (!dir) throw new Error("Dossier manquant.");
-        const real = await fs.realpath(path.resolve(dir));
+        let real;
+        try {
+            real = await fs.realpath(path.resolve(dir));
+        } catch (error) {
+            if (error && error.code === "ENOENT") {
+                throw new Error(`Ce dossier n'existe plus ou a été déplacé : ${dir}. Utilise « Changer l'emplacement… » pour retrouver ses sessions.`);
+            }
+            throw error;
+        }
         if (!(await fs.stat(real)).isDirectory()) throw new Error("Ce chemin n'est pas un dossier.");
         return real;
+    }
+
+    /** Vrai si `dir` désigne le dossier ouvert (même clé que projects.json). */
+    function isActive(dir) {
+        const root = workspaceCore.root;
+        if (!root || !dir) return false;
+        const norm = (p) => (process.platform === "win32" ? path.resolve(p).toLowerCase() : path.resolve(p));
+        return norm(root) === norm(dir);
     }
 
     async function branchOf(dir) {
@@ -49,18 +65,31 @@ function createFolders({
         }
     }
 
-    /** Dossiers connus, du plus récent au plus ancien : { name, path, branch, sessions, lastOpenedAt, trusted }. */
+    /** Vrai si le chemin n'existe plus (dossier déplacé, renommé ou supprimé). */
+    async function isMissing(dir) {
+        try {
+            return !(await fs.stat(dir)).isDirectory();
+        } catch {
+            return true;
+        }
+    }
+
+    /** Dossiers connus, du plus récent au plus ancien : { name, path, branch, sessions, lastOpenedAt, trusted, missing }. */
     async function recent() {
         const known = (await store().list()).filter((project) => project && project.path).slice(0, RECENT_LIMIT);
         return Promise.all(
-            known.map(async (project) => ({
-                name: path.basename(project.path) || project.path,
-                path: project.path,
-                branch: await branchOf(project.path),
-                sessions: Array.isArray(project.sessions) ? project.sessions.length : 0,
-                lastOpenedAt: project.lastOpenedAt || null,
-                trusted: Boolean(project.trusted)
-            }))
+            known.map(async (project) => {
+                const missing = await isMissing(project.path);
+                return {
+                    name: path.basename(project.path) || project.path,
+                    path: project.path,
+                    branch: missing ? null : await branchOf(project.path),
+                    sessions: Array.isArray(project.sessions) ? project.sessions.length : 0,
+                    lastOpenedAt: project.lastOpenedAt || null,
+                    trusted: Boolean(project.trusted),
+                    missing
+                };
+            })
         );
     }
 
@@ -118,7 +147,34 @@ function createFolders({
         }));
     }
 
-    return { recent, open, close, trust, sessions };
+    /**
+     * Change l'emplacement d'un dossier connu (déplacé sur un autre disque, renommé…) :
+     * ses sessions et sa confiance passent au nouveau chemin, qui doit exister.
+     */
+    async function relocate(from, to) {
+        ensureIdle();
+        const old = String(from ?? "").trim();
+        if (!old) throw new Error("Dossier manquant.");
+        if (isActive(old)) throw new Error("Ferme ce dossier avant de changer son emplacement.");
+        const real = await resolveDir(to);
+        const moved = await store().relocate(old, real);
+        if (!moved) return { ok: false, reason: "Ce dossier n'est plus dans la liste des récents." };
+        refresh();
+        return { ok: true, path: real, sessions: moved.sessions.length };
+    }
+
+    /** Retire un dossier de la liste (et ses sessions mémorisées). Aucun fichier du dossier n'est touché. */
+    async function remove(input) {
+        ensureIdle();
+        const dir = String(input ?? "").trim();
+        if (!dir) throw new Error("Dossier manquant.");
+        if (isActive(dir)) throw new Error("Ferme ce dossier avant de le retirer de la liste.");
+        if (!(await store().remove(dir))) return { ok: false, reason: "Ce dossier n'est plus dans la liste des récents." };
+        refresh();
+        return { ok: true, path: dir };
+    }
+
+    return { recent, open, close, trust, sessions, relocate, remove };
 }
 
 /**

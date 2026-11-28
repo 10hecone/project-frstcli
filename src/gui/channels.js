@@ -36,6 +36,8 @@ const CHANNELS = Object.freeze({
     RECENT_FOLDERS: "frst:recent-folders",
     TRUST_FOLDER: "frst:trust-folder",
     FOLDER_SESSIONS: "frst:folder-sessions",
+    RELOCATE_FOLDER: "frst:relocate-folder",
+    REMOVE_FOLDER: "frst:remove-folder",
     SET_PERMISSION_MODE: "frst:set-permission-mode",
 
     // Fenêtre → processus principal : modifications de fichiers et chemins

@@ -21,6 +21,8 @@
  * - pickFolder()        → { ok, path } | { needsTrust, path, message } | { cancelled }
  * - openFolder(path)    → { ok, path } | { needsTrust, path, message } ; trustFolder(path) puis openFolder
  * - closeFolder(), recentFolders(), folderSessions(path), setPermissionMode(mode).
+ * - relocateFolder(path) → { ok, path, sessions } | { cancelled } : nouvel emplacement choisi dans le sélecteur natif.
+ * - removeFolder(path)   → { ok, path } | { cancelled } : retire le dossier de la liste après confirmation.
  * - onFolderRequested(listener) → désabonnement ; reçoit le chemin d'un dossier demandé hors de la fenêtre.
  *
  * Serveurs MCP (mêmes règles) : listMcp() → { servers, warnings } ; setMcpEnabled(nom, actif),
@@ -60,6 +62,8 @@ export const WORKSPACE_FALLBACKS = {
     recentFolders: async () => [],
     trustFolder: async () => ({ ok: false, reason: OFFLINE }),
     folderSessions: async () => [],
+    relocateFolder: async () => ({ ok: false, reason: OFFLINE }),
+    removeFolder: async () => ({ ok: false, reason: OFFLINE }),
     setPermissionMode: async () => ({ ok: false, reason: OFFLINE }),
     listMcp: async () => ({ servers: [], warnings: [] }),
     setMcpEnabled: async () => ({ ok: false, reason: OFFLINE }),

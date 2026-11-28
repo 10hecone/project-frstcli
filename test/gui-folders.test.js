@@ -9,9 +9,9 @@ const path = require("node:path");
 const { createFolders, folderFromArgv } = require("../src/gui/folders");
 
 /** Dossiers avec toutes leurs dépendances simulées ; les dossiers sont de vrais dossiers temporaires. */
-function setup({ known = {}, running = false } = {}) {
+function setup({ known = {}, running = false, root = null } = {}) {
     const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "frst-folders-")));
-    const calls = { opened: [], closed: 0, cleared: 0, refreshed: 0, trusted: [], dispatched: [] };
+    const calls = { opened: [], closed: 0, cleared: 0, refreshed: 0, trusted: [], dispatched: [], relocated: [], removed: [] };
     const state = { contextUsagePercent: 42, contextDetails: {}, pendingFiles: ["f"], todos: [{ content: "ancienne tâche" }] };
     const projects = {
         async get(p) {
@@ -22,9 +22,24 @@ function setup({ known = {}, running = false } = {}) {
         },
         async trust(p) {
             calls.trusted.push(p);
+        },
+        async relocate(from, to) {
+            calls.relocated.push([from, to]);
+            const project = known[from];
+            if (!project) return null;
+            delete known[from];
+            known[to] = { ...project, path: to };
+            return known[to];
+        },
+        async remove(p) {
+            calls.removed.push(p);
+            if (!known[p]) return false;
+            delete known[p];
+            return true;
         }
     };
     const workspaceCore = {
+        root,
         async open(p) {
             calls.opened.push(p);
             return true;
@@ -198,26 +213,30 @@ test("folders : close ferme le dossier et vide le transcript", () => {
     assert.equal(ctx.calls.cleared, 1);
 });
 
-test("folders : recent donne nom, branche et nombre de sessions", async () => {
+test("folders : recent donne nom, branche, nombre de sessions et dossiers introuvables", async () => {
     const ctx = setup();
     ctx.known.a = {
-        path: path.join("x", "alpha"),
+        path: ctx.dir,
         trusted: true,
         lastOpenedAt: "2026-11-01",
         sessions: [{ id: "1" }, { id: "2" }]
     };
-    ctx.known.b = { path: path.join("x", "beta") };
+    ctx.known.b = { path: path.join(ctx.dir, "deplace-ailleurs") };
     const list = await ctx.folders.recent();
     assert.deepEqual(list[0], {
-        name: "alpha",
-        path: path.join("x", "alpha"),
+        name: path.basename(ctx.dir),
+        path: ctx.dir,
         branch: "main",
         sessions: 2,
         lastOpenedAt: "2026-11-01",
-        trusted: true
+        trusted: true,
+        missing: false
     });
     assert.equal(list[1].sessions, 0);
     assert.equal(list[1].trusted, false);
+    // Dossier déplacé : signalé, sans branche.
+    assert.equal(list[1].missing, true);
+    assert.equal(list[1].branch, null);
 });
 
 test("folders : sessions du dossier, titre de repli", async () => {
@@ -231,4 +250,48 @@ test("folders : sessions du dossier, titre de repli", async () => {
         { id: "6", title: "Sans titre", updatedAt: null }
     ]);
     assert.deepEqual(await setup().folders.sessions(ctx.dir), []);
+});
+
+test("folders : un dossier introuvable donne un message clair, pas l'erreur brute ENOENT", async () => {
+    const ctx = setup();
+    const gone = path.join(ctx.dir, "deplace-ailleurs");
+    await assert.rejects(ctx.folders.open(gone), /n'existe plus ou a été déplacé/);
+});
+
+test("folders : changer l'emplacement déplace les sessions vers le nouveau dossier", async () => {
+    const ctx = setup();
+    const old = path.join("C:", "ancien", "projet");
+    ctx.known[old] = { path: old, trusted: true, sessions: [{ id: "1" }, { id: "2" }] };
+
+    const result = await ctx.folders.relocate(old, ctx.dir);
+    assert.deepEqual(result, { ok: true, path: ctx.dir, sessions: 2 });
+    assert.deepEqual(ctx.calls.relocated, [[old, ctx.dir]]);
+    assert.equal(ctx.known[old], undefined);
+    assert.equal(ctx.known[ctx.dir].path, ctx.dir);
+    assert.equal(ctx.calls.refreshed, 1);
+
+    // Le nouvel emplacement doit exister ; un dossier inconnu est signalé.
+    await assert.rejects(ctx.folders.relocate(ctx.dir, path.join(ctx.dir, "absent")), /n'existe plus/);
+    assert.equal((await ctx.folders.relocate("inconnu", ctx.dir)).ok, false);
+});
+
+test("folders : supprimer retire le dossier de la liste sans toucher au disque", async () => {
+    const ctx = setup();
+    ctx.known[ctx.dir] = { path: ctx.dir, trusted: true, sessions: [] };
+    assert.deepEqual(await ctx.folders.remove(ctx.dir), { ok: true, path: ctx.dir });
+    assert.equal(ctx.known[ctx.dir], undefined);
+    assert.ok(fs.existsSync(ctx.dir));
+    assert.equal((await ctx.folders.remove(ctx.dir)).ok, false);
+});
+
+test("folders : le dossier ouvert ne peut être ni déplacé ni supprimé ; refus pendant une réponse", async () => {
+    const open = setup({ root: "placeholder" });
+    const ctx = setup({ root: open.dir });
+    ctx.known[open.dir] = { path: open.dir, sessions: [] };
+    await assert.rejects(ctx.folders.remove(open.dir), /Ferme ce dossier/);
+    await assert.rejects(ctx.folders.relocate(open.dir, ctx.dir), /Ferme ce dossier/);
+
+    const busy = setup({ running: true });
+    await assert.rejects(busy.folders.remove(busy.dir), /demande est en cours/);
+    await assert.rejects(busy.folders.relocate(busy.dir, busy.dir), /demande est en cours/);
 });

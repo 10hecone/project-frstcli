@@ -342,6 +342,24 @@ export function useWorkspace(client, status = {}) {
         [client, run, openFolder, settleOpen]
     );
     const declineTrust = useCallback(() => setTrust(null), []);
+    // Changer l'emplacement ou retirer un dossier : la liste est relue, l'échec s'affiche sur l'accueil.
+    const settleFolderEdit = useCallback(
+        async (result) => {
+            if (result && result.ok) setFolderError(null);
+            else if (result && result.ok === false && !result.cancelled) setFolderError(result.reason || "Action impossible.");
+            await loadFolders();
+            return result;
+        },
+        [loadFolders]
+    );
+    const relocateFolder = useCallback(
+        async (dir) => settleFolderEdit(await run(() => client.relocateFolder(dir))),
+        [client, run, settleFolderEdit]
+    );
+    const removeFolder = useCallback(
+        async (dir) => settleFolderEdit(await run(() => client.removeFolder(dir))),
+        [client, run, settleFolderEdit]
+    );
     const continueWithoutFolder = useCallback(() => setSkipped(true), []);
     const setPermissionMode = useCallback((mode) => run(() => client.setPermissionMode(mode)), [client, run]);
 
@@ -394,6 +412,8 @@ export function useWorkspace(client, status = {}) {
         openFolder,
         pickFolder,
         closeFolder,
+        relocateFolder,
+        removeFolder,
         acceptTrust,
         declineTrust,
         continueWithoutFolder,

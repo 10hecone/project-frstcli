@@ -152,4 +152,55 @@ async function saveSession(workspace, { id, title = null, settings = null }) {
     await save();
 }
 
-module.exports = { open, get, list, trust, saveSession, migrateProject, readStore, FILE, LEGACY_FILE, REPO_ROOT };
+/**
+ * Change l'emplacement d'un dossier connu (dossier déplacé) : ses sessions et sa confiance suivent.
+ * Si le nouvel emplacement est déjà connu, les sessions sont fusionnées (sans doublon, la plus récente en tête).
+ * Renvoie le projet mis à jour, ou null si l'ancien emplacement est inconnu.
+ */
+async function relocate(from, to) {
+    await load();
+
+    const oldKey = keyOf(from);
+    const newKey = keyOf(to);
+    const source = projects[oldKey];
+    if (!source) return null;
+    if (oldKey === newKey) {
+        source.path = to;
+        await save();
+        return source;
+    }
+
+    const target = projects[newKey];
+    const merged = target ? [...target.sessions, ...source.sessions] : [...source.sessions];
+    const seen = new Set();
+    const sessions = merged
+        .filter((session) => session && session.id && !seen.has(session.id) && seen.add(session.id))
+        .sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
+    const dates = (field) => [source[field], target && target[field]].filter(Boolean).sort();
+
+    projects[newKey] = {
+        ...source,
+        ...(target || {}),
+        path: to,
+        trusted: Boolean(source.trusted || (target && target.trusted)),
+        createdAt: dates("createdAt")[0] || null,
+        lastOpenedAt: dates("lastOpenedAt").pop() || null,
+        sessions
+    };
+    delete projects[oldKey];
+
+    await save();
+    return projects[newKey];
+}
+
+/** Oublie un dossier connu (liste des récents, sessions mémorisées). Ne touche à aucun fichier du dossier. */
+async function remove(workspace) {
+    await load();
+    const key = keyOf(workspace);
+    if (!projects[key]) return false;
+    delete projects[key];
+    await save();
+    return true;
+}
+
+module.exports = { open, get, list, trust, saveSession, relocate, remove, migrateProject, readStore, FILE, LEGACY_FILE, REPO_ROOT };

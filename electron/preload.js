@@ -62,6 +62,8 @@ contextBridge.exposeInMainWorld("frst", {
     recentFolders: () => invoke(CHANNELS.RECENT_FOLDERS),
     trustFolder: (path) => invoke(CHANNELS.TRUST_FOLDER, String(path ?? "")),
     folderSessions: (path) => invoke(CHANNELS.FOLDER_SESSIONS, String(path ?? "")),
+    relocateFolder: (path) => invoke(CHANNELS.RELOCATE_FOLDER, String(path ?? "")),
+    removeFolder: (path) => invoke(CHANNELS.REMOVE_FOLDER, String(path ?? "")),
     setPermissionMode: (mode) => invoke(CHANNELS.SET_PERMISSION_MODE, String(mode ?? "")),
 
     // ---- Résultat des actions, intégration à la fenêtre ----

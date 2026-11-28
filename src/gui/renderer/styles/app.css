@@ -1329,6 +1329,54 @@ kbd {
     white-space: nowrap;
 }
 
+/* Dossier connu : actions (changer l'emplacement, supprimer) sous la ligne, visibles au survol ou au clavier. */
+.home-recent-item {
+    display: flex;
+    flex-direction: column;
+}
+
+.home-folder-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 0 10px 4px;
+}
+
+.home-folder-action {
+    padding: 2px 8px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.home-folder-action.danger:hover:not(:disabled),
+.home-folder-action.danger:focus-visible {
+    color: var(--error);
+}
+
+.home-folder-missing {
+    color: var(--error);
+    font-size: 12px;
+    align-self: center;
+}
+
+.home-recent-item.missing .home-folder-name,
+.home-recent-item.missing .home-folder-path {
+    opacity: 0.6;
+}
+
+@media (hover: hover) {
+    .home-folder-actions {
+        opacity: 0;
+        transition: opacity var(--press) ease-out;
+    }
+
+    .home-recent-item:hover .home-folder-actions,
+    .home-recent-item:focus-within .home-folder-actions,
+    .home-recent-item.missing .home-folder-actions {
+        opacity: 1;
+    }
+}
+
 @media (hover: hover) {
     .home-folder:hover:not(:disabled) {
         background: var(--glass-hover);

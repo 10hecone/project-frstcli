@@ -8,6 +8,7 @@
  * de chemins, alertes, zoom, apparence) passe par des modules dédiés ou reste ici, en une ligne.
  */
 
+const path = require("node:path");
 const { dialog, ipcMain, shell } = require("electron");
 const { CHANNELS } = require("../src/gui/channels");
 const { createGuiHost } = require("../src/gui/host");
@@ -62,6 +63,8 @@ function registerIpc(win, { onExit = null, initialFolder = null } = {}) {
         }
         return ids;
     }
+    // Les captures MCP partent aussi avec les résultats d'outils du même tour (computer use).
+    mcpImages.setUploader(mcpFiles);
     const folders = createFolders({
         backend: host.backend,
         refresh: () => host.syncStatus(),
@@ -135,6 +138,35 @@ function registerIpc(win, { onExit = null, initialFolder = null } = {}) {
         return folders.open(result.filePaths[0]);
     }
 
+    /** Nouvel emplacement d'un dossier connu, choisi dans le sélecteur natif : { ok, path, sessions } ou { cancelled }. */
+    async function relocateFolder(dir) {
+        const name = path.basename(String(dir || "")) || "ce dossier";
+        const result = await dialog.showOpenDialog(win, {
+            title: `Nouvel emplacement de « ${name} »`,
+            buttonLabel: "Choisir",
+            properties: ["openDirectory"]
+        });
+        if (result.canceled || !result.filePaths.length) return { ok: false, cancelled: true };
+        return folders.relocate(dir, result.filePaths[0]);
+    }
+
+    /** Retire un dossier de la liste après confirmation : { ok, path } ou { cancelled }. */
+    async function removeFolder(dir) {
+        const name = path.basename(String(dir || "")) || String(dir || "");
+        const { response } = await dialog.showMessageBox(win, {
+            type: "warning",
+            title: "Retirer le projet",
+            message: `Retirer « ${name} » de la liste ?`,
+            detail: "Ses sessions n'apparaîtront plus dans l'application. Aucun fichier du dossier n'est supprimé.",
+            buttons: ["Retirer", "Annuler"],
+            defaultId: 1,
+            cancelId: 1,
+            noLink: true
+        });
+        if (response !== 0) return { ok: false, cancelled: true };
+        return folders.remove(dir);
+    }
+
     /** Ouvre un chemin du projet (jamais hors du projet ; les exécutables sont seulement montrés). */
     function openPath(input) {
         const root = require("../src/core/workspace").workspace.root;
@@ -189,7 +221,7 @@ function registerIpc(win, { onExit = null, initialFolder = null } = {}) {
         return result;
     }
 
-    const handlers = {
+        const handlers = {
         [CHANNELS.START]: () => start(),
         [CHANNELS.SNAPSHOT]: () => host.snapshot(),
         [CHANNELS.SUBMIT]: (text, files) => host.submit(text, files),
@@ -217,7 +249,9 @@ function registerIpc(win, { onExit = null, initialFolder = null } = {}) {
         [CHANNELS.CLOSE_FOLDER]: () => folders.close(),
         [CHANNELS.RECENT_FOLDERS]: () => folders.recent(),
         [CHANNELS.TRUST_FOLDER]: (dir) => folders.trust(dir),
-        [CHANNELS.FOLDER_SESSIONS]: (dir) => folders.sessions(dir),
+ [CHANNELS.FOLDER_SESSIONS]: (dir) => folders.sessions(dir),
+ [CHANNELS.RELOCATE_FOLDER]: (dir) => relocateFolder(dir),
+        [CHANNELS.REMOVE_FOLDER]: (dir) => removeFolder(dir),
         [CHANNELS.SET_PERMISSION_MODE]: (mode) => workspace.setPermissionMode(mode),
 
         [CHANNELS.CHANGES]: () => changes.list(),

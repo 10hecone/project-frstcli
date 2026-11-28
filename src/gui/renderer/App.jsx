@@ -119,6 +119,8 @@ export function App({ client }) {
                         error={workspace.folders.error}
                         onPick={workspace.pickFolder}
                         onOpen={workspace.openFolder}
+                        onRelocate={workspace.relocateFolder}
+                        onRemove={workspace.removeFolder}
                         onContinue={workspace.continueWithoutFolder}
                     />
                 ) : (

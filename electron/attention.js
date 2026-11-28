@@ -15,6 +15,22 @@ function createAttention(win) {
     // Référence gardée pour éviter que le ramasse-miettes ne ferme la notification.
     let current = null;
     let active = false;
+    let raised = false;
+
+    /**
+     * Confirmation attendue : la fenêtre passe devant toutes les applications. Elle reste
+     * au-dessus tant qu'elle n'a pas repris le focus (Windows peut refuser de le lui donner).
+     */
+    function raise() {
+        if (win.isDestroyed()) return;
+        raised = true;
+        if (win.isMinimized()) win.restore();
+        win.setAlwaysOnTop(true, "screen-saver");
+        win.show();
+        win.moveTop();
+        if (typeof app.focus === "function") app.focus({ steal: true });
+        win.focus();
+    }
 
     function showWindow() {
         if (win.isDestroyed()) return;
@@ -31,6 +47,10 @@ function createAttention(win) {
             current = null;
         }
         if (win.isDestroyed()) return;
+        if (raised) {
+            raised = false;
+            win.setAlwaysOnTop(false);
+        }
         win.flashFrame(false);
         if (process.platform === "win32") win.setOverlayIcon(null, "");
         else if (process.platform === "darwin" && app.dock) app.dock.setBadge("");
@@ -65,6 +85,7 @@ function createAttention(win) {
             current.on("click", showWindow);
             current.show();
         }
+        if (request.kind === "permission") raise();
         return true;
     }
 
