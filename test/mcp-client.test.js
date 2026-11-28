@@ -6,7 +6,7 @@ const path = require("node:path");
 
 const { StdioClientTransport } = require("@modelcontextprotocol/sdk/client/stdio.js");
 const { McpConnection, McpClientError, STDERR_MAX_CHARS } = require("../src/mcp/client");
-const { createMcpManager } = require("../src/mcp/manager");
+const { createMcpManager, bindWorkspace } = require("../src/mcp/manager");
 const { STATUS } = require("../src/mcp/approvals");
 
 const FIXTURE = path.join(__dirname, "fixtures", "fake-mcp-server.js");
@@ -144,6 +144,13 @@ test("programme introuvable : échec lisible, mémorisé sans nouvel essai", asy
 
     connection.reset();
     assert.equal(connection.state, "idle");
+});
+
+test("échec mémorisé : nouvel essai automatique une fois le délai écoulé", async t => {
+    const connection = open(t, fakeServer({ command: "programme-mcp-inexistant-xyz", args: [] }), { retryFailedMs: 0 });
+    await assert.rejects(connection.connect(), error => error.code === "not-found");
+    await assert.rejects(connection.connect(), error => error.code === "not-found");
+    assert.equal(connection.generation, 2, "le délai écoulé, connect() relance le serveur");
 });
 
 test("démarrage trop long", async t => {
@@ -323,4 +330,35 @@ test("gestionnaire : changer de dossier arrête les serveurs, killAll aussi", as
     manager.killAll();
     assert.equal(again.state, "closed");
     assert.ok(await waitFor(() => !isAlive(secondPid)));
+});
+
+test("gestionnaire : warmUp démarre les serveurs approuvés, sans demander ni lancer les autres", async t => {
+    const broken = { command: "programme-mcp-inexistant-xyz", args: [] };
+    const servers = [fakeServer({ name: "ok" }), fakeServer({ name: "off" }), fakeServer({ name: "projet", scope: "project" }), fakeServer({ name: "casse", ...broken })];
+    const statusOf = async (root, server) => (server.scope === "project" ? STATUS.pending : STATUS.approved);
+    const uis = [];
+    const ensureApproved = async (root, server, { ui }) => (uis.push(ui), statusOf(root, server));
+    const manager = managerWith(t, servers, { isDisabled: async server => server.name === "off", statusOf, ensureApproved });
+    t.after(() => manager.killAll());
+
+    assert.deepEqual(await manager.warmUp(), ["ok"], "l'échec de « casse » est avalé");
+    assert.equal(manager.peek("ok").state, "connected");
+    assert.equal(manager.peek("off"), null);
+    assert.equal(manager.peek("projet"), null, "un serveur du projet en attente n'est pas lancé");
+    assert.equal(manager.peek("casse").state, "failed");
+    assert.ok(uis.every(ui => ui === null), "aucune demande d'approbation possible");
+});
+
+test("gestionnaire : bindWorkspace démarre les serveurs du nouveau dossier si demandé", async t => {
+    const manager = managerWith(t, [fakeServer({ name: "ok" }), fakeServer({ name: "off" })], {
+        isDisabled: async server => server.name === "off"
+    });
+    t.after(() => manager.killAll());
+    const listeners = [];
+    const workspace = { onChange: listener => listeners.push(listener) };
+    bindWorkspace(manager, workspace, { shouldWarm: () => true });
+
+    listeners[0]({ root: require("node:os").tmpdir() });
+    assert.ok(await waitFor(() => manager.peek("ok")?.state === "connected"), "« ok » démarre sans appel");
+    assert.equal(manager.peek("off"), null, "un serveur désactivé reste arrêté");
 });

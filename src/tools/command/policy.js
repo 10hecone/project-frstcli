@@ -360,7 +360,7 @@ function judgePowerShell(name, list, base, root) {
 
 const BG_COMMANDS = new Set(["bg-run", "bg-output", "bg-stop"]);
 const JOB_ID_RE = /^job-\d+$/;
-const BG_NESTED = new Set([...BG_COMMANDS, "mcp-call", "cd", "todo"]);
+const BG_NESTED = new Set([...BG_COMMANDS, "cd", "todo"]);
 
 /** bg-run <commande> : la commande lancée est jugée comme si elle était lancée directement. */
 function judgeBgRun(list, ctx) {

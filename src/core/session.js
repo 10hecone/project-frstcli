@@ -14,6 +14,14 @@ const { workspace } = require("./workspace");
 // Commandes de profil, communes à la TUI et à la GUI.
 const PROFILE_COMMAND_RE = /^\/(preprompt|profil)(\s|$)/i;
 
+function startMcp() {
+    try {
+        require("../mcp/manager").enableAutoStart();
+    } catch {
+        // Sans MCP, la session démarre quand même ; les serveurs se lanceront au premier appel.
+    }
+}
+
 const UNTRUSTED_REASON =
     "Dossier non approuvé : rien n'a été ouvert. Lance frst dans un dossier de confiance, " +
     "ou frst --no-project pour discuter sans outils.";
@@ -49,6 +57,9 @@ async function bootstrap(options = {}) {
     if (frProject) ui.info(`Projet FranceStudent : ${frProject.name} (nouvelles conversations rattachées).`);
 
     if (options.noProject) return { ok: true, session: { kind: "none" } };
+
+    // Serveurs MCP : connectés dès l'ouverture d'un dossier (celui-ci ou un suivant, dans la GUI).
+    startMcp();
     if (!options.dir) return { ok: true, session: { kind: "new" } };
 
     try {

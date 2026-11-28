@@ -8,7 +8,8 @@ const { redact } = require("./redact");
 /*
  * Gestionnaire des serveurs MCP du dossier ouvert.
  *
- * - Démarrage paresseux : un serveur ne se connecte qu'au premier usage.
+ * - Démarrage : au premier usage, ou dès l'ouverture du dossier si enableAutoStart() a été appelé
+ *   (TUI et GUI) ; seuls les serveurs activés et déjà approuvés démarrent ainsi.
  * - 8 serveurs connectés au maximum : au-delà, le moins récemment utilisé (et inactif) est arrêté.
  * - Serveurs du projet (.mcp.json) : approbation obligatoire (approvals.js) avant tout démarrage.
  * - Changement de dossier : les serveurs du dossier précédent sont arrêtés.
@@ -195,6 +196,18 @@ function createMcpManager(options = {}) {
         connections.clear();
     }
 
+    /**
+     * Démarre en arrière-plan les serveurs activés et déjà approuvés (jamais de demande d'approbation),
+     * dans la limite de maxConnected. Les échecs sont avalés : ils restent visibles dans /mcp list.
+     * Renvoie les noms des serveurs connectés.
+     */
+    async function warmUp() {
+        const { servers: items } = await list();
+        const names = items.filter(item => item.status === "idle").map(item => item.name).slice(0, maxConnected);
+        const results = await Promise.allSettled(names.map(name => connect(name, { ui: null })));
+        return names.filter((name, index) => results[index].status === "fulfilled");
+    }
+
     /** Change de dossier : les serveurs du précédent sont arrêtés, les scopes sont relus au prochain usage. */
     function setRoot(next) {
         const value = next || null;
@@ -217,6 +230,7 @@ function createMcpManager(options = {}) {
         closeAll,
         killAll,
         setRoot,
+        warmUp,
         connectionCount: () => [...connections.values()].filter(isActive).length
     };
 }
@@ -226,12 +240,29 @@ function createMcpManager(options = {}) {
 // ---------------------------------------------------------------------------
 
 let shared = null;
+let autoStart = false;
 
-/** Suit le dossier ouvert : chaque changement arrête les serveurs du précédent. Renvoie le désabonnement. */
-function bindWorkspace(manager, workspace) {
+/**
+ * Suit le dossier ouvert : chaque changement arrête les serveurs du précédent,
+ * puis, si shouldWarm() est vrai, démarre ceux du nouveau dossier. Renvoie le désabonnement.
+ */
+function bindWorkspace(manager, workspace, { shouldWarm = () => false } = {}) {
     return workspace.onChange(({ root } = {}) => {
-        manager.setRoot(root).catch(() => {});
+        const warm = () => (root && shouldWarm() ? manager.warmUp() : null);
+        manager.setRoot(root).then(warm).catch(() => {});
     });
+}
+
+/**
+ * Démarrage automatique (TUI et GUI, au lancement) : les serveurs du dossier ouvert, et de chaque
+ * dossier ouvert ensuite, se connectent sans attendre le premier appel.
+ */
+function enableAutoStart() {
+    const manager = getManager();
+    if (autoStart) return manager;
+    autoStart = true;
+    if (manager.root) manager.warmUp().catch(() => {});
+    return manager;
 }
 
 function getManager() {
@@ -243,10 +274,10 @@ function getManager() {
     const { isDisabled } = require("./disabled");
 
     shared = createMcpManager({ root: workspace.root, ui, isDisabled });
-    bindWorkspace(shared, workspace);
+    bindWorkspace(shared, workspace, { shouldWarm: () => autoStart });
     // À la sortie du CLI, aucun serveur ne doit survivre.
     process.once("exit", () => shared.killAll());
     return shared;
 }
 
-module.exports = { MAX_CONNECTED, createMcpManager, bindWorkspace, getManager };
+module.exports = { MAX_CONNECTED, createMcpManager, bindWorkspace, getManager, enableAutoStart };

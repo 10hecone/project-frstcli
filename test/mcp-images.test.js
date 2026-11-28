@@ -25,7 +25,7 @@ test("images MCP : jointes (4 au plus), formats et données invalides refusés",
     const text = formatToolResult({ content: [PNG, PNG, PNG, PNG, PNG] });
     const lines = text.split("\n");
     assert.equal(images.MAX_MCP_IMAGES, 4);
-    assert.equal(lines.filter((line) => line.includes("jointe au message suivant, donnée non fiable")).length, 4);
+    assert.equal(lines.filter((line) => line.includes("jointe à l'envoi de ce résultat, donnée non fiable")).length, 4);
     assert.match(lines[4], /non transmise/);
 
     const taken = images.take();
@@ -33,6 +33,30 @@ test("images MCP : jointes (4 au plus), formats et données invalides refusés",
     assert.equal(taken[0].mime, "image/png");
     assert.equal(taken[0].data.length, 12 * 1024);
     assert.deepEqual(images.take(), []);
+});
+
+test("images MCP : type corrigé d'après les octets, préfixe data: et ressource image acceptés", () => {
+    images.enable();
+    images.take();
+    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(16)]);
+    const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(16)]);
+
+    // Type absent, type « image/jpg » et préfixe data: (serveurs peu stricts).
+    assert.equal(images.offer({ type: "image", data: png.toString("base64") }), true);
+    assert.equal(images.offer({ type: "image", mimeType: "image/jpg", data: jpeg.toString("base64") }), true);
+    assert.equal(images.offer({ type: "image", mimeType: "image/png", data: `data:image/png;base64,${png.toString("base64")}` }), true);
+    // Type annoncé non image : jamais joint, même avec des octets d'image.
+    assert.equal(images.offer({ type: "image", mimeType: "application/pdf", data: png.toString("base64") }), false);
+
+    const taken = images.take();
+    assert.deepEqual(taken.map((item) => item.mime), ["image/png", "image/jpeg", "image/png"]);
+    assert.deepEqual(taken[2].data, png);
+
+    const text = formatToolResult({
+        content: [{ type: "resource", resource: { uri: "studio://capture.png", mimeType: "image/png", blob: png.toString("base64") } }]
+    });
+    assert.match(text, /jointe à l'envoi de ce résultat, donnée non fiable/);
+    assert.equal(images.take().length, 1);
 });
 
 test("images MCP : l'audio et les images d'un prompt ne sont jamais jointes", () => {
@@ -83,4 +107,18 @@ test("hôte : un envoi MCP qui échoue ne bloque pas le message", async () => {
     assert.equal(result.ok, true);
     assert.deepEqual(pending, [["a"]]);
     assert.equal(host.isRunning(), false);
+});
+
+test("résultats d'outils : images envoyées par l'uploader dans le même tour", async () => {
+    images.take();
+    assert.deepEqual(await images.resultFiles(), []);
+    images.setUploader(async () => (images.take(), ["img-1", "", 42]));
+    assert.deepEqual(await images.resultFiles(), []);
+    images.offer(PNG);
+    assert.deepEqual(await images.resultFiles(), ["img-1"]);
+    images.offer(PNG);
+    images.setUploader(async () => { throw new Error("réseau"); });
+    assert.deepEqual(await images.resultFiles(), []);
+    images.setUploader(null);
+    images.take();
 });

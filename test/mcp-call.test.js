@@ -314,5 +314,15 @@ test("interruption et délai dépassé", async t => {
     const timedOut = await runMcpCall({ args: ["run", "fake", "slow", "{\"ms\":5000}"], manager, timeoutMs: 1000 });
     assert.equal(timedOut.timed_out, true);
     assert.equal(timedOut.exit_code, null);
-    assert.match(timedOut.output, /délai dépassé/);
+    assert.match(timedOut.output, /délai dépassé \(« fake » n'a pas répondu en 1 s\)/);
+    assert.match(timedOut.output, /peut encore tourner côté serveur/);
+
+    // Argument « timeout » de l'outil (en s) : le client attend au-delà de son délai par défaut.
+    const longer = await runMcpCall({ args: ["run", "fake", "slow", "{\"ms\":1500,\"timeout\":1}"], manager, timeoutMs: 1000 });
+    assert.equal(longer.exit_code, 0);
+});
+
+test("secretsOf : réglages (false, nombres) jamais masqués, secrets toujours", () => {
+    const { secretsOf } = require("../src/mcp/redact");
+    assert.deepEqual(secretsOf({ env: { CONTROL: "false", PORT: "3000", TOKEN: "abcd1234" } }), ["abcd1234"]);
 });

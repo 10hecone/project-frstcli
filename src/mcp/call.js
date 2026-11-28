@@ -162,7 +162,7 @@ function formatBlock(block, onImage) {
         case "image":
         case "audio": {
             const kept = block.type === "image" && onImage && onImage(block);
-            const status = kept ? "jointe au message suivant, donnée non fiable" : "non transmise";
+            const status = kept ? "jointe à l'envoi de ce résultat, donnée non fiable" : "non transmise";
             return `[${block.type} ${oneLine(block.mimeType || "?", 60)}, ${sizeOf(block.data)} : ${status}]`;
         }
         case "resource_link":
@@ -170,7 +170,10 @@ function formatBlock(block, onImage) {
         case "resource": {
             const resource = block.resource || {};
             if (typeof resource.text === "string") return cleanText(resource.text);
-            return `[ressource ${oneLine(resource.uri, 300)}, ${oneLine(resource.mimeType || "binaire", 60)}, ${sizeOf(resource.blob)} : non transmise]`;
+            // Capture renvoyée comme ressource intégrée (blob image) : jointe comme un bloc image.
+            const kept = typeof resource.blob === "string" && Boolean(onImage) && onImage({ mimeType: resource.mimeType, data: resource.blob });
+            const status = kept ? "jointe à l'envoi de ce résultat, donnée non fiable" : "non transmise";
+            return `[ressource ${oneLine(resource.uri, 300)}, ${oneLine(resource.mimeType || "binaire", 60)}, ${sizeOf(resource.blob)} : ${status}]`;
         }
         default:
             return `[contenu de type ${oneLine(block.type, 40)} : non transmis]`;
@@ -268,6 +271,14 @@ function abortable(promise, signal) {
     });
 }
 
+// Argument `timeout` de l'outil (s ; ms au-delà de 600) : on attend que le serveur arrête lui-même la commande.
+function callTimeout(args, timeoutMs, connection) {
+    const asked = Number(args?.timeout);
+    if (!(asked > 0)) return timeoutMs;
+    const wanted = (asked > 600 ? asked : asked * 1000) + 15_000;
+    return Math.min(600_000, Math.max(timeoutMs ?? connection.toolTimeoutMs ?? 0, wanted));
+}
+
 async function findTool(connection, parsed, options) {
     const tools = await connection.listTools(options);
     const tool = tools.find(item => item.name === parsed.target);
@@ -334,7 +345,7 @@ async function execute(parsed, { manager, signal, timeoutMs, cwd, workspace, sta
                 // Liste indisponible : l'appel est tenté quand même, le serveur répondra.
                 if (error instanceof McpUsageError) throw error;
             }
-            const result = await connection.callTool(parsed.target, args, callOptions);
+            const result = await connection.callTool(parsed.target, args, { signal, timeoutMs: callTimeout(args, timeoutMs, connection) });
             const header = label(server, `outil "${target}"`);
             if (result && result.isError) {
                 return { code: 1, text: `${header}\nerreur de l'outil :\n${formatToolResult(result)}` };
@@ -451,6 +462,7 @@ async function runMcpCall({ args = [], cwd, workspace, timeoutMs, signalHandle, 
                 ? state.connection.stderrTail(STDERR_HINT_CHARS).trim()
                 : "";
             if (tail) text += `\nstderr du serveur (fin) :\n${tail}`;
+            if (timedOut) text += "\nLa commande peut encore tourner côté serveur. Plus de temps : argument timeout de l'outil (600 s au plus), ou bg-run mcp-call run … puis bg-output <id>.";
         }
     } finally {
         if (signalHandle) signalHandle.kill = () => {};

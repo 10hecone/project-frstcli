@@ -21,7 +21,7 @@ const { createRedactor, secretsOf } = require("./redact");
  * Une connexion à un serveur MCP (SDK officiel) : transport, délais, reconnexion, arrêt.
  *
  * États : "idle" (pas démarré ou arrêté après inactivité), "connecting", "connected",
- * "failed" (échec mémorisé : pas de nouvel essai avant reset() ou reconnect()), "needs-auth"
+ * "failed" (échec mémorisé : nouvel essai au premier usage après 30 s, ou reset()/reconnect()), "needs-auth"
  * (401), "closed" (fermeture définitive). Tout message qui sort d'ici passe par le masqueur.
  */
 
@@ -29,6 +29,7 @@ const STDERR_MAX_CHARS = 8000;
 const IDLE_MS = { stdio: 30 * 60_000, http: 5 * 60_000, sse: 5 * 60_000 };
 const RECONNECT_ATTEMPTS = 5;
 const RECONNECT_BASE_MS = 1000;
+const RETRY_FAILED_MS = 30_000;
 const MAX_PAGES = 20;
 const MAX_ERROR_CHARS = 500;
 
@@ -149,6 +150,8 @@ class McpConnection {
         this.idleMs = options.idleMs ?? IDLE_MS[server.type] ?? IDLE_MS.http;
         this.reconnectAttempts = options.reconnectAttempts ?? RECONNECT_ATTEMPTS;
         this.reconnectBaseMs = options.reconnectBaseMs ?? RECONNECT_BASE_MS;
+        this.retryFailedMs = options.retryFailedMs ?? RETRY_FAILED_MS;
+        this.failedAt = 0;
         this.createTransport = options.createTransport ?? createTransport;
         this.onStateChange = options.onStateChange ?? null;
         this.redact = createRedactor(secretsOf(server));
@@ -172,6 +175,7 @@ class McpConnection {
     setState(state, error = null) {
         this.state = state;
         this.error = error;
+        if (state === "failed") this.failedAt = Date.now();
         if (this.onStateChange) {
             try {
                 this.onStateChange(this);
@@ -226,7 +230,8 @@ class McpConnection {
         }
         if (error && error.code === "ENOENT" && this.server.type === "stdio") return notFound(this.server.command);
         if (error && error.code === -32001) {
-            return new McpClientError(`délai dépassé (« ${this.name} » n'a pas répondu à temps)`, { code: "timeout", cause: error });
+            const limit = Number(error.data?.timeout) || this.toolTimeoutMs;
+            return new McpClientError(`délai dépassé (« ${this.name} » n'a pas répondu en ${Math.round(limit / 1000)} s)`, { code: "timeout", cause: error });
         }
         if (error && error.name === "AbortError") return new McpClientError("appel interrompu", { code: "aborted", cause: error });
 
@@ -239,7 +244,9 @@ class McpConnection {
         if (this.state === "connected" && this.client) return Promise.resolve(this);
         if (this.connecting) return this.connecting;
         if (this.state === "closed") return Promise.reject(new McpClientError(`« ${this.name} » est fermé`, { code: "closed" }));
-        if ((this.state === "failed" || this.state === "needs-auth") && this.error) return Promise.reject(this.error);
+        if (this.state === "needs-auth" && this.error) return Promise.reject(this.error);
+        // Échec récent : même erreur sans relancer ; au-delà de retryFailedMs, nouvel essai automatique.
+        if (this.state === "failed" && this.error && Date.now() - this.failedAt < this.retryFailedMs) return Promise.reject(this.error);
 
         const pending = this.attempt().catch(error => {
             if (error.code !== "closed") this.setState(error.code === "auth" ? "needs-auth" : "failed", error);

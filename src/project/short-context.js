@@ -42,7 +42,7 @@ function toolContract(hasMcp) {
         "- run_command : le dossier courant est conservé entre appels (racine au début). Lignes simples (&&, ||, ;, |, 8 segments) lancées sans shell. $VAR, redirection vers un fichier ou boucle : vrai shell (Git Bash/bash, sinon PowerShell ; chemins en /) dans un dossier de confiance, refus ailleurs ; variables non conservées.",
         "- run_command : 120 s par défaut, 600 s au plus ; code non nul = échec de la commande, pas de l'outil. Fichiers modifiés signalés : les relire avant de les modifier.",
         "- Tâche en plusieurs étapes : run_command `todo set \"étape 1\" \"étape 2\"`, puis `todo start <n>` / `todo done <n>`.",
-        ...(hasMcp ? ["- MCP : run_command `mcp-call tools <serveur>`, puis `describe <serveur> <outil>` avant `run` ; ces outils sont réels, ne conclus pas à leur absence sans les avoir listés."] : [])
+        ...(hasMcp ? ["- MCP : run_command `mcp-call tools <serveur>`, puis `describe <serveur> <outil>` avant `run` ; ces outils sont réels, ne conclus pas à leur absence sans les avoir listés. JSON avec guillemets ou barres obliques : write_file dans .frst-tmp/ puis `--args-file`. Appel long : l'argument `timeout` (s) de l'outil allonge l'attente (600 s au plus), ou `bg-run mcp-call run …` puis `bg-output <id>`."] : [])
     ].join("\n");
 }
 
@@ -166,7 +166,7 @@ async function topLevel(workspace) {
 function render(workspace, env, entries, budget = SHORT_CONTEXT_CHARS) {
     const lines = [
         HEADER,
-        `- Projet : ${clip(clean(path.basename(workspace)), MAX_NAME_CHARS)}`,
+        `- Projet : ${clip(clean(path.basename(workspace)), MAX_NAME_CHARS)} (chemin absolu : ${clip(clean(path.resolve(workspace)), MAX_NAME_CHARS)})`,
         `- Système : ${PLATFORMS[env.platform] || env.platform}`,
         `- Git : ${env.git ? `oui, branche ${env.git.branch}` : "non"}`
     ];

@@ -29,6 +29,8 @@ function secretsOf(server) {
     const add = value => {
         if (typeof value !== "string") return;
         const trimmed = value.trim();
+        // Réglages (« false », « 3000 ») : les masquer rendrait illisibles les schémas JSON.
+        if (/^(true|false|null|yes|no|\d{1,6})$/i.test(trimmed)) return;
         if (trimmed.length >= MIN_SECRET_CHARS) values.add(trimmed);
         const scheme = /^\S+\s+(\S{4,})$/.exec(trimmed);
         if (scheme) values.add(scheme[1]);

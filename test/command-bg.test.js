@@ -131,7 +131,7 @@ test("policy : bg-run juge la commande lancée, bg-output et bg-stop sont sûrs"
     assert.equal(verdict("bg-run", []).level, "deny");
     assert.equal(verdict("bg-run", ["--help"]).level, "deny");
     assert.equal(verdict("bg-run", ["bg-run", "x"]).level, "deny");
-    assert.equal(verdict("bg-run", ["mcp-call", "list"]).level, "deny");
+    assert.equal(verdict("bg-run", ["mcp-call", "list"]).level, "ask");
     assert.equal(verdict("bg-run", ["start", "x"]).level, "deny");
     assert.equal(verdict("bg-run", ["pwsh", "-c", "x"]).alwaysAsk, true);
 
@@ -236,6 +236,16 @@ test("bg-run : lancé après confirmation, lu avec bg-output, arrêté avec bg-s
     const again = await runCommand({ command: "bg-run node server.js" });
     assert.equal(questions, 1);
     await runCommand({ command: `bg-stop ${again.job_id}` });
+});
+
+test("bg-run mcp-call : exécuté par mcp-call lui-même, pas comme programme externe", async () => {
+    answers = ["o"];
+    const started = await runCommand({ command: "bg-run mcp-call --help" });
+    const id = started.job_id;
+    await jobs.manager.wait(id, 5000);
+    const read = await runCommand({ command: `bg-output ${id}` });
+    assert.equal(read.status, "done");
+    assert.match(started.output + read.output, /--args-file/);
 });
 
 test("bg-output / bg-stop : refus pour un job qui n'a pas été lancé avec bg-run", async () => {

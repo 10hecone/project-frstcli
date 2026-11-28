@@ -231,7 +231,10 @@ async function startBackground(segment, cwd, description) {
             description,
             cwd: relativeCwd(cwd),
             origin: "bg-run",
-            launch: ({ onLine, signalHandle }) => runProcess({ file, args, cwd, noTimeout: true, onLine, signalHandle })
+            // mcp-call en arrière-plan : mode asynchrone (bg-output <id> pour l'état), 10 min au plus côté MCP.
+            launch: ({ onLine, signalHandle }) => (programName(file) === "mcp-call"
+                ? runMcpCall({ args, cwd, workspace: workspace.root, timeoutMs: 600_000, onLine, signalHandle })
+                : runProcess({ file, args, cwd, noTimeout: true, onLine, signalHandle }))
         });
     } catch (error) {
         return { command: segment.display, description, changed: false, denied: true, message: error.message };

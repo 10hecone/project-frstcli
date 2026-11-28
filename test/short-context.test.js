@@ -30,6 +30,7 @@ test("buildShortContext : environnement et premier niveau, sans fichiers sensibl
     const text = await buildShortContext(dir, { mcpServers: async () => [] });
 
     assert.match(text, /- Git : oui, branche main/);
+    assert.ok(text.includes(`(chemin absolu : ${path.resolve(dir)})`), "chemin absolu du projet");
     assert.ok(!text.includes("mcp-call"), "pas de rappel MCP sans serveur");
     assert.match(text, /- Tests : npm test/);
     assert.ok(text.indexOf("\nsrc/") < text.indexOf("\na.txt"), "dossiers d'abord");
