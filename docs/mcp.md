@@ -63,6 +63,8 @@ Format identique à celui de Claude Code :
 }
 ```
 
+`timeout` (ms) remplace le délai d'appel par défaut (`FS_MCP_TOOL_TIMEOUT_MS`, 120 s) pour tout le serveur. `toolTimeouts` le fixe outil par outil, par exemple `"toolTimeouts": { "run_test": 300000 }` pour un test en jeu Roblox Studio. Plafond : 10 min.
+
 ### Portées (scopes)
 
 | Portée | Fichier | Usage |

@@ -189,6 +189,17 @@ function validateServer(raw) {
         }
     }
 
+    // Délai par outil (ex. un test en jeu Studio) : { "nom_outil": ms }.
+    if (raw.toolTimeouts !== undefined) {
+        const map = raw.toolTimeouts;
+        const entries = map && typeof map === "object" && !Array.isArray(map) ? Object.entries(map) : null;
+        const valid = (entries ?? []).filter(([, ms]) => Number.isInteger(ms) && ms >= MIN_TIMEOUT_MS);
+        if (valid.length) server.toolTimeouts = Object.fromEntries(valid);
+        if (!entries || valid.length < entries.length) {
+            warnings.push(`champ "toolTimeouts" : délais ignorés (objet { outil: entier d'au moins ${MIN_TIMEOUT_MS} ms } attendu)`);
+        }
+    }
+
     return { server, warnings };
 }
 
@@ -204,6 +215,7 @@ function toStored(server) {
         out.url = server.url;
         if (Object.keys(server.headers).length) out.headers = server.headers;
     }
+    if (server.toolTimeouts) out.toolTimeouts = server.toolTimeouts;
     if (server.timeout) out.timeout = server.timeout;
 
     return out;

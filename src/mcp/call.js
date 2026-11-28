@@ -271,6 +271,12 @@ function abortable(promise, signal) {
     });
 }
 
+// Délai propre à l'outil (« toolTimeouts » de mcp.json), 10 min au plus.
+function toolTimeout(connection, name) {
+    const ms = connection.server?.toolTimeouts?.[name];
+    return ms ? Math.min(600_000, ms) : undefined;
+}
+
 // Argument `timeout` de l'outil (s ; ms au-delà de 600) : on attend que le serveur arrête lui-même la commande.
 function callTimeout(args, timeoutMs, connection) {
     const asked = Number(args?.timeout);
@@ -345,7 +351,7 @@ async function execute(parsed, { manager, signal, timeoutMs, cwd, workspace, sta
                 // Liste indisponible : l'appel est tenté quand même, le serveur répondra.
                 if (error instanceof McpUsageError) throw error;
             }
-            const result = await connection.callTool(parsed.target, args, { signal, timeoutMs: callTimeout(args, timeoutMs, connection) });
+            const result = await connection.callTool(parsed.target, args, { signal, timeoutMs: callTimeout(args, timeoutMs ?? toolTimeout(connection, parsed.target), connection) });
             const header = label(server, `outil "${target}"`);
             if (result && result.isError) {
                 return { code: 1, text: `${header}\nerreur de l'outil :\n${formatToolResult(result)}` };
@@ -489,6 +495,7 @@ async function runMcpCall({ args = [], cwd, workspace, timeoutMs, signalHandle, 
 }
 
 module.exports = {
+    toolTimeout,
     ARGS_FILE_MAX_BYTES,
     DESCRIPTION_CHARS,
     MAX_LISTED,
