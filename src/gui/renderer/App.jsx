@@ -133,7 +133,7 @@ export function App({ client }) {
                             spinner={state.spinner}
                             expandAll={expandAll}
                         />
-                        <TaskPanel todos={state.todos} subagents={state.subagents} />
+                        <TaskPanel todos={state.todos} />
                         <Composer
                             busy={busy}
                             disabled={!ready || Boolean(prompt)}

@@ -202,13 +202,11 @@ test("hôte : interrupt seulement pendant une tâche", async () => {
 
 test("hôte : un arrêt vide le menu des tâches, une fin normale garde la liste", async () => {
     const todos = [{ content: "Écrire le test", status: "in_progress" }];
-    const subagents = [{ id: 1, task: "Explorer" }];
     let finish;
     const { host } = setup({
         handleInput: (text) =>
         new Promise((resolve) => {
             host.store.dispatch({ type: "todos", todos });
-            host.store.dispatch({ type: "subagents", subagents });
             if (text === "normale") finish = resolve;
             else {
                 const off = host.backend.onInterrupt(() => {
@@ -219,22 +217,20 @@ test("hôte : un arrêt vide le menu des tâches, une fin normale garde la liste
         })
     });
 
-    // Arrêt : la liste de tâches et les sous-agents disparaissent de l'écran.
+    // Arrêt : la liste de tâches disparaît de l'écran.
     const stopped = host.submit("à stopper");
     await new Promise((resolve) => setImmediate(resolve));
     assert.equal(host.store.getState().todos.length, 1);
     assert.equal(host.interrupt(), true);
     await stopped;
     assert.deepEqual(host.store.getState().todos, []);
-    assert.deepEqual(host.store.getState().subagents, []);
 
-    // Fin normale : la liste reste (le modèle peut la reprendre), les sous-agents sont terminés.
+    // Fin normale : la liste reste (le modèle peut la reprendre).
     const done = host.submit("normale");
     await new Promise((resolve) => setImmediate(resolve));
     finish({ exit: false });
     await done;
     assert.equal(host.store.getState().todos.length, 1);
-    assert.deepEqual(host.store.getState().subagents, []);
 });
 
 test("hôte : dispose arrête les jobs et les serveurs MCP, ferme la mémoire et débranche le port une seule fois", async () => {

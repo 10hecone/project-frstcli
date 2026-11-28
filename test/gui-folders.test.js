@@ -89,8 +89,7 @@ test("folders : un dossier de confiance s'ouvre, vide le transcript et oublie le
     // Le menu des tâches du dossier précédent disparaît aussi.
     assert.deepEqual(ctx.state.todos, []);
     assert.deepEqual(ctx.calls.dispatched, [
-        { type: "todos", todos: [] },
-        { type: "subagents", subagents: [] }
+        { type: "todos", todos: [] }
     ]);
 });
 

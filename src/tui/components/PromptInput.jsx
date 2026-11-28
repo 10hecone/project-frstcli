@@ -159,7 +159,7 @@ export function PromptInput({
             return submit();
         }
         if (key.escape) {
-            // Échap annule d'abord les sous-agents en cours ; sinon il efface la saisie.
+            // Échap interrompt d'abord la tâche en cours ; sinon il efface la saisie.
             if (onEscape && onEscape() === true) return setModel(model);
             return setModel(empty(), { nav: resetNav(nav) });
         }

@@ -4,7 +4,6 @@ import { SessionPicker } from "./components/SessionPicker.jsx";
 import { Transcript } from "./components/Transcript.jsx";
 import { LiveMessage, useTerminalRows } from "./components/LiveMessage.jsx";
 import { TodoList, todoRows } from "./components/TodoList.jsx";
-import { SubagentList, subagentRows } from "./components/SubagentList.jsx";
 import { Header } from "./components/Header.jsx";
 import { ConversationView } from "./components/ConversationView.jsx";
 import { CommandOutput } from "./components/ToolCall.jsx";
@@ -98,14 +97,13 @@ export function App({
     const todoList = (
         <Box flexDirection="column">
             <TodoList todos={current.todos} color={color} />
-            <SubagentList subagents={current.subagents} color={color} />
         </Box>
     );
     const live = (
         <LiveMessage
             live={current.live}
             color={color}
-            extraRows={todoRows(current.todos) + subagentRows(current.subagents)}
+            extraRows={todoRows(current.todos)}
         />
     );
     const spinner = current.spinner ? (

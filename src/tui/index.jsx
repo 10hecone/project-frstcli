@@ -8,7 +8,6 @@ import { ToolCall, ToolResult, CommandOutput } from "./components/ToolCall.jsx";
 import { Diff } from "./components/Diff.jsx";
 import { Plan } from "./components/Plan.jsx";
 import { TodoList, TODO_MAX_ROWS, TODO_SYMBOLS, todosVisible, visibleTodos, todoRows } from "./components/TodoList.jsx";
-import { SubagentList, SUBAGENT_TASK_CHARS, SUBAGENT_LABELS, shortTask, subagentsVisible, subagentRows } from "./components/SubagentList.jsx";
 import { PromptInput, SLASH_COMMANDS, isShiftTab } from "./components/PromptInput.jsx";
 import { SessionPicker, pickerWindow } from "./components/SessionPicker.jsx";
 import { Header, shortPath } from "./components/Header.jsx";
@@ -40,12 +39,6 @@ export {
     todosVisible,
     visibleTodos,
     todoRows,
-    SubagentList,
-    SUBAGENT_TASK_CHARS,
-    SUBAGENT_LABELS,
-    shortTask,
-    subagentsVisible,
-    subagentRows,
     PromptInput,
     SLASH_COMMANDS,
     isShiftTab,
@@ -238,13 +231,8 @@ export async function start(options = launchOptions()) {
         if (running && typeof backend.interrupt === "function") return backend.interrupt() === true;
         return false;
     };
-    // Échap : annule les sous-agents en cours (delegate) ; renvoie false s'il n'y en a pas.
-    const onEscape = () => {
-        const list = store.getState().subagents || [];
-        if (!running || !list.some((item) => item && item.status === "running")) return false;
-        if (typeof backend.interrupt !== "function") return false;
-        return backend.interrupt() === true;
-    };
+    // Échap : interrompt la tâche en cours (comme Claude Code) ; renvoie false s'il n'y en a pas.
+    const onEscape = () => onInterrupt();
     const onExit = () => shutdown();
     // Ctrl+L : efface seulement l'écran (le transcript reste dans le store).
     const onClear = () => clearScreen();

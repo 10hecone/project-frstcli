@@ -199,10 +199,8 @@ function createGuiHost({
         } finally {
             if (stream) stream.end();
             store.dispatch({ type: "commandEnd" });
-            // Plus aucun sous-agent ne tourne une fois la demande terminée ; après un arrêt,
-            // la liste de tâches est abandonnée aussi (sinon le menu resterait affiché).
+            // Après un arrêt, la liste de tâches est abandonnée (sinon le menu resterait affiché).
             if (interrupted) clearTasks(backend, { state });
-            else store.dispatch({ type: "subagents", subagents: [] });
             await reportChanges(changesBefore);
             store.dispatch({ type: "status", status: { busy: false } });
             // Jamais renvoyées avec un message suivant, même après une erreur.
