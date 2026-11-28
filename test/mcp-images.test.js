@@ -2,6 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 
 const images = require("../src/mcp/images");
 const { formatToolResult } = require("../src/mcp/call");
@@ -121,4 +122,25 @@ test("résultats d'outils : images envoyées par l'uploader dans le même tour",
     assert.deepEqual(await images.resultFiles(), []);
     images.setUploader(null);
     images.take();
+});
+
+test("TUI : fileUploader envoie chaque image par un fichier temporaire supprimé ensuite", async () => {
+    images.take();
+    images.offer(PNG);
+    images.offer(PNG);
+    const seen = [];
+    let calls = 0;
+    const upload = images.fileUploader(async (filePath) => {
+        seen.push(filePath);
+        assert.ok(fs.readFileSync(filePath).length > 0);
+        calls += 1;
+        if (calls === 2) throw new Error("refusée");
+        return { data: { id: "f-1" } };
+    });
+    images.setUploader(upload);
+    assert.deepEqual(await images.resultFiles(), ["f-1"]);
+    assert.equal(seen.length, 2);
+    assert.ok(seen[0].endsWith(".png"));
+    for (const filePath of seen) assert.equal(fs.existsSync(filePath), false);
+    images.setUploader(null);
 });

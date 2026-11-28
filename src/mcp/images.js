@@ -1,8 +1,8 @@
 "use strict";
 
 /*
- * File d'attente des images renvoyées par les outils MCP (interface graphique seulement).
- * Sans enable() (TUI, tests), offer() refuse tout et mcp-call garde « non transmise ».
+ * File d'attente des images renvoyées par les outils MCP (GUI et TUI).
+ * Sans enable() (tests, mode sans projet), offer() refuse tout et mcp-call garde « non transmise ».
  * L'hôte vide la file au message suivant de l'utilisateur et joint les images (Files v2).
  */
 
@@ -77,7 +77,7 @@ function setUploader(fn) {
 /**
  * Envoie les images en attente et renvoie leurs ids, pour les joindre aux résultats
  * d'outils du même tour (computer use : l'IA voit sa capture tout de suite).
- * Sans uploader (TUI, tests) ou file vide : []. Ne lève jamais.
+ * Sans uploader (tests) ou file vide : []. Ne lève jamais.
  */
 async function resultFiles() {
     if (!uploader || !queue || queue.length === 0) return [];
@@ -89,4 +89,39 @@ async function resultFiles() {
     }
 }
 
-module.exports = { MAX_MCP_IMAGES, enable, offer, take, clear: take, setUploader, resultFiles };
+/** Identifiant d'un FileObject (réponse de POST /filesv2, éventuellement enveloppée dans data). */
+function fileId(file) {
+    const data = file && typeof file.data === "object" && file.data ? file.data : file;
+    const id = data && (data.id || data.fileId || data.file_id);
+    return id ? String(id) : null;
+}
+
+/**
+ * Envoi par fichiers temporaires (TUI) : uploadFile(chemin) → FileObject.
+ * Une image refusée est ignorée : la suite de l'envoi continue.
+ */
+function fileUploader(uploadFile) {
+    return async () => {
+        const fsp = require("fs/promises");
+        const os = require("os");
+        const path = require("path");
+        const ids = [];
+        for (const { data, mime } of take()) {
+            let dir = null;
+            try {
+                dir = await fsp.mkdtemp(path.join(os.tmpdir(), "frst-mcp-"));
+                const target = path.join(dir, `capture.${mime.split("/")[1].replace("jpeg", "jpg")}`);
+                await fsp.writeFile(target, data);
+                const id = fileId(await uploadFile(target));
+                if (id) ids.push(id);
+            } catch {
+                // Image refusée ou réseau indisponible : le résultat d'outil part sans elle.
+            } finally {
+                if (dir) await fsp.rm(dir, { recursive: true, force: true }).catch(() => {});
+            }
+        }
+        return ids;
+    };
+}
+
+module.exports = { MAX_MCP_IMAGES, enable, offer, take, clear: take, setUploader, fileUploader, resultFiles };

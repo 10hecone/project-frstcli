@@ -341,6 +341,10 @@ export async function start(options = launchOptions()) {
     } else {
         backend.banner({ session: result.session, first: true });
         store.dispatch({ type: "status", status: { booting: false } });
+        // Captures MCP (computer use) : envoyées avec les résultats d'outils du même tour, comme dans la GUI.
+        const mcpImages = requireCjs("../src/mcp/images.js");
+        mcpImages.enable();
+        mcpImages.setUploader(mcpImages.fileUploader(requireCjs("../src/api/rest.js").uploadFile));
         const agentsApi = requireCjs("../src/api/agents.js");
         const branch = gitBranch(workspaceCore.root || process.cwd());
         backend.info(`Modèle : ${agentsApi.agentName(state.model)}.`);

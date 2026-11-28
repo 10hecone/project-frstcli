@@ -14,9 +14,9 @@ Légende : **P0** urgent, **P1** prioritaire, **P2** utile, **P3** plus tard. Ef
 | L'API ne renvoie pas les tokens | `core/chat.js` (`reportUsage`), `BENCH-RESULTS.md` | Le coût est estimé (caractères / 3,5) : pas de vrai suivi du budget |
 | Sortie d'une commande : 16 000 caractères (6 000 + journal complet depuis 5.1) ; résultat : 40 000 ; envoi : 120 000 | `command/output.js`, `core/chat.js` | Une seule grosse sortie (lint, suite de tests) coûte plus que toutes les autres optimisations réunies (banc du 18/11) |
 | Hooks : seulement `PostToolUse` | `core/hooks.js` (`EVENTS`) | Pas de `PreToolUse`, `UserPromptSubmit`, `Stop`, `SessionStart` |
-| Sous-agents : affichage présent (TUI, GUI), moteur absent | `SubagentList.jsx`, `TaskPanel.jsx`, `cli/ui.js` ; pas de `delegate.js` | Code mort côté interface |
+| Sous-agents : moteur et affichage retirés | | Plus de code mort côté interface |
 | `src/tools/web/` est vide | | Pas de lecture de page web (seule la recherche web du chat existe, `/web on`) |
-| Images MCP : 4 par message, jointes au tour suivant ; audio ignoré | `mcp/images.js` | L'IA ne « voit » pas une capture dans le même tour ; elle n'« entend » jamais un son |
+| Images MCP : 4 par message, jointes aux résultats du même tour (GUI et TUI) ; audio ignoré | `mcp/images.js` | Elle n'« entend » jamais un son |
 | `read_file` : 1 Mo sur disque, 30 000 caractères renvoyés ; `write_file` : 512 Ko | `config.js` | Les fichiers de place Roblox (`.rbxlx`) et les binaires (`.rbxm`, `.png`, `.ogg`) ne sont pas exploitables directement |
 | 903 tests, 901 réussis, 2 ignorés, ≈ 70 s | `npm test` | Base solide, mais lente pour une boucle de travail rapide |
 | CI : Ubuntu + Windows, Node 22, `npm test` seulement | `.github/workflows/ci.yml` | Pas de lint, pas de build GUI, pas de couverture |
@@ -49,7 +49,7 @@ Légende : **P0** urgent, **P1** prioritaire, **P2** utile, **P3** plus tard. Ef
 ### 2.2 Roblox Studio (MCP `Roblox_Studio`)
 
 - [ ] **Boucle « modifier → tester → voir »** (M) : une commande virtuelle (ou une consigne courte) qui enchaîne synchronisation Rojo, lancement du test via MCP, capture d'écran et lecture de la sortie console.
-- [ ] **Image dans le même tour** (M) : le schéma de l'API (`docs/sdkapi.md`) permet `files` et `toolResults` dans le même corps de requête, et `sendResults` joint déjà `mcpImages.resultFiles()`. Tester ce chemin côté serveur et, s'il marche, le rendre officiel (et le porter dans la TUI).
+- [x] **Image dans le même tour** (M) : le schéma de l'API (`docs/sdkapi.md`) permet `files` et `toolResults` dans le même corps de requête, et `sendResults` joint déjà `mcpImages.resultFiles()`. Tester ce chemin côté serveur et, s'il marche, le rendre officiel (et le porter dans la TUI). **Fait :** GUI déjà branchée ; TUI portée (`mcpImages.fileUploader` + `rest.uploadFile`, test dans `mcp-images.test.js`). Le renvoi sans images si le serveur répond 400 reste le filet de sécurité ; acceptation réelle par le serveur non revérifiée ici
 - [ ] **Plafond d'images** (S) : confirmer la limite réelle du serveur (4 est un choix de prudence) ; réduire/compresser les captures (JPEG, 1280 px) avant envoi pour économiser le contexte.
 - [ ] **Sortie console Studio résumée** (S) : regrouper les erreurs répétées (`collapseRepeats` existe déjà), garder la pile d'appel de la première occurrence.
 - [ ] **Délais MCP adaptés à Studio** (S) : `FS_MCP_TOOL_TIMEOUT_MS` (120 s) peut être court pour un test en jeu ; permettre un délai par outil dans `mcp.json`.
@@ -89,7 +89,7 @@ Légende : **P0** urgent, **P1** prioritaire, **P2** utile, **P3** plus tard. Ef
 
 - [ ] **Reprise de flux SSE** (M) : `docs/sdkapi.md` décrit `GET /chats/{chatId}/stream` avec `Last-Event-ID`. Vérifier qu'il est utilisé après une coupure, au lieu de perdre la réponse.
 - [ ] **Codes d'erreur stables** (S) : messages clairs et action proposée pour `CHAT_LOCKED`, `UPSTREAM_TIMEOUT`, `STREAM_LEASE_LOST`, `GENERATION_INTERRUPTED`…
-- [ ] **`edit_file` plus tolérant** (S) : `BUGS.md` signale « old_string et new_string sont identiques » ; répondre « aucune modification nécessaire » sans erreur.
+- [x] **`edit_file` plus tolérant** (S) : `BUGS.md` signale « old_string et new_string sont identiques » ; répondre « aucune modification nécessaire » sans erreur. **Fait :** fait : `edit-file.js` renvoie « Rien à modifier » sans erreur quand old = new
 - [ ] **Points de contrôle** (M) : `/undo` annule une modification ; ajouter `/rewind` qui revient à l'état d'avant un message entier (fichiers + conversation), comme les checkpoints de Claude Code.
 - [ ] **État par fenêtre** (L) : `src/state.js` est global ; prérequis pour ouvrir une fenêtre par dossier.
 
@@ -157,7 +157,7 @@ Légende : **P0** urgent, **P1** prioritaire, **P2** utile, **P3** plus tard. Ef
 
 ### 5.4 Travailler plus vite
 
-- [ ] **Sous-agents** (L) : commande virtuelle `delegate "<tâche>"` qui ouvre une conversation séparée en lecture seule (recherche, revue) et ne renvoie qu'un résumé au chat principal. Gain double : parallélisme et contexte principal plus petit. L'affichage existe déjà.
+- [x] **Sous-agents** (L) : commande virtuelle `delegate "<tâche>"` qui ouvre une conversation séparée en lecture seule (recherche, revue) et ne renvoie qu'un résumé au chat principal. Gain double : parallélisme et contexte principal plus petit. L'affichage existe déjà. **Fait :** abandonné : moteur `delegate` retiré volontairement, affichage supprimé (voir 1)
 - [ ] **Lecture de page web** (M) : commande virtuelle `fetch <url>` (texte nettoyé, plafonné, marqué « donnée non fiable »), utile pour la doc Roblox Creator Hub.
 - [ ] **Hooks supplémentaires** (M) : `PreToolUse` (bloquer ou réécrire), `UserPromptSubmit` (ajouter du contexte), `Stop` (lancer les tests à la fin), `SessionStart`.
 - [ ] **Règles de permission plus fines** (S) : préréglages « projet Roblox » qui autorisent `rojo build`, `selene`, `stylua` d'office.
@@ -185,7 +185,7 @@ Légende : **P0** urgent, **P1** prioritaire, **P2** utile, **P3** plus tard. Ef
 | Commandes slash personnalisées | ❌ (skills distants seulement, à confirmer) | 4.1 |
 | Mode headless `-p` | ❌ | 4.1 |
 | Checkpoints / rewind | ⚠️ `/undo` par modification | 3.2 |
-| Images dans la conversation | ⚠️ GUI, tour suivant | 2.2 |
+| Images dans la conversation | ✅ GUI et TUI, même tour | 2.2 |
 | `/doctor`, `/cost` | ❌ | 4.3, 5.3 |
 | Usage réel en tokens | ❌ (dépend de l'API) | 5.3 |
 
