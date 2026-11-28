@@ -358,6 +358,27 @@ function judgePowerShell(name, list, base, root) {
     return deny(`PowerShell interactif interdit. ${PS_USAGE}`);
 }
 
+// Outils Roblox : vérifications sans écriture (ou sortie dans le projet) lancées sans confirmation.
+const ROBLOX_TOOLS = new Set(["rojo", "wally", "selene", "stylua", "luau-lsp", "lune", "rokit", "aftman"]);
+const ROJO_SAFE = new Set(["build", "sourcemap"]);
+const SELENE_WRITES = new Set(["generate-roblox-std", "update-roblox-std", "upgrade-std"]);
+
+function judgeRobloxTool(name, args) {
+    if (args.length === 1 && (args[0] === "--version" || args[0] === "-V")) return safe(`Version de ${name}.`);
+    const sub = (args.find(a => !a.startsWith("-")) || "").toLowerCase();
+    if (name === "rojo") {
+        if (sub === "serve") return ask("rojo serve ne se termine pas : lance-le avec bg-run rojo serve.");
+        // --plugin écrit dans le dossier des plugins Studio, --watch ne se termine pas.
+        if (ROJO_SAFE.has(sub) && !args.some(a => a === "--plugin" || a === "--watch")) {
+            return safe(`rojo ${sub} : sortie dans le projet.`);
+        }
+    }
+    if (name === "selene" && !SELENE_WRITES.has(sub)) return safe("selene : analyse sans écriture.");
+    if (name === "stylua" && args.includes("--check")) return safe("stylua --check : vérification sans écriture.");
+    if (name === "luau-lsp" && sub === "analyze") return safe("luau-lsp analyze : analyse sans écriture.");
+    return ask(`${[name, sub].filter(Boolean).join(" ")} peut modifier le projet ou lancer un script.`);
+}
+
 const BG_COMMANDS = new Set(["bg-run", "bg-output", "bg-stop"]);
 const JOB_ID_RE = /^job-\d+$/;
 const BG_NESTED = new Set([...BG_COMMANDS, "cd", "todo"]);
@@ -443,6 +464,7 @@ function judge({ file, args = [], cwd, workspace } = {}) {
         return ask("findstr /s récursif : peut afficher le contenu de fichiers sensibles (.env, clés).");
     }
     if (PACKAGE_MANAGERS.has(name)) return judgePackageManager(name, list);
+    if (ROBLOX_TOOLS.has(name)) return judgeRobloxTool(name, list);
     if (name === "node") {
         if (list.length === 1 && (list[0] === "--version" || list[0] === "-v")) return safe("Version de Node.js.");
         return ask("node lance un script du projet.");

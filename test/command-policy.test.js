@@ -117,3 +117,18 @@ test("policy : denialReason d'index.js délègue à judge", () => {
     assert.match(denialReason("git", ["push"], workspace), /git push/);
     assert.equal(denialReason("npm", ["test"], workspace), null);
 });
+
+test("policy : outils Roblox, vérifications sans confirmation", () => {
+    assert.equal(level("selene", ["src"]), "safe");
+    assert.equal(level("selene", ["generate-roblox-std"]), "ask");
+    assert.equal(level("stylua", ["--check", "src"]), "safe");
+    assert.equal(level("stylua", ["src"]), "ask");
+    assert.equal(level("luau-lsp.exe", ["analyze", "src"]), "safe");
+    assert.equal(level("rojo", ["build", "-o", "build.rbxl"]), "safe");
+    assert.equal(level("rojo", ["build", "-o", "../build.rbxl"]), "deny");
+    assert.equal(level("rojo", ["build", "--plugin", "MonPlugin.rbxm"]), "ask");
+    assert.equal(level("rojo", ["sourcemap", "--watch"]), "ask");
+    assert.match(judge({ file: "rojo", args: ["serve"], workspace }).reason, /bg-run/);
+    assert.equal(level("lune", ["run", "tests"]), "ask");
+    assert.equal(level("wally", ["--version"]), "safe");
+});

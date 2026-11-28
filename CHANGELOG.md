@@ -16,6 +16,8 @@ Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Sortie de commande renvoyée au modèle : 6 000 caractères au lieu de 16 000 ; au-delà, la sortie complète est écrite dans `.frst-tmp/out-<pid>-<n>.log` (supprimé en fin de demande) et son chemin est indiqué.
 - `read_file` sans plage d'un fichier trop long : plan du fichier (déclarations et numéros de ligne) au lieu des 30 000 premiers caractères.
 - Extrait renvoyé par `edit_file` : ±1 ligne, 15 lignes au plus ; lectures identiques d'un même tour exécutées une seule fois.
+- Outils Roblox connus de la politique des commandes : `selene`, `stylua --check`, `luau-lsp analyze`, `rojo build`/`sourcemap` lancés sans confirmation ; `rojo serve` suggère `bg-run`.
+- Sortie coupée d'un linter Luau : bilan des diagnostics selene / luau-lsp par règle et par fichier (« 42 × unused_variable »).
 - Images des outils MCP dans la TUI : jointes aux résultats d'outils du même tour, comme dans l'application (envoi par fichier temporaire, `mcpImages.fileUploader`).
 
 ## [Non publié] — images des outils MCP (application)

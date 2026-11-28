@@ -234,6 +234,7 @@ Comme dans Claude Code, une commande peut être lancée automatiquement après c
 
 - Windows : Git Bash (installation de Git ou `bash.exe` du PATH, jamais celui de WSL), sinon PowerShell (`pwsh`, puis Windows PowerShell). Linux/macOS : `$SHELL` s'il s'agit de bash ou zsh, sinon `/bin/bash` ou `/bin/sh`.
 - Une ligne jugée sûre (lecture seule, sans variable ni écriture) part directement ; toute autre demande une confirmation (« Toujours » mémorise les préfixes des commandes).
+- Outils Roblox lancés sans confirmation : `selene`, `stylua --check`, `luau-lsp analyze`, `rojo build` / `rojo sourcemap` (sortie dans le projet, sans `--plugin` ni `--watch`) et `--version` de `rojo`, `wally`, `lune`, `rokit`, `aftman`. `rojo serve` demande une confirmation et suggère `bg-run rojo serve`.
 - Le dossier courant est conservé d'un appel à l'autre (un `cd` hors du projet ramène à la racine) ; les variables ne le sont pas.
 - Choix du shell : `FS_SHELL` (`auto`, `bash`, `powershell` ou `off`) et `FS_SHELL_PATH`, ou les clés `shell` et `shellPath` du `settings.json` utilisateur.
 

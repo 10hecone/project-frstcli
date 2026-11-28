@@ -6,6 +6,7 @@ const path = require("node:path");
 
 const { IS_WINDOWS, filterEnv, killTree, resolveProgram } = require("./program");
 const { createTapDigest } = require("./tap-digest");
+const { createLintDigest } = require("./lint-digest");
 const { isErrorLine, stripAnsi } = require("./output");
 
 /*
@@ -60,6 +61,8 @@ function createCollector(onLine, { logRoot = null } = {}) {
     let live = typeof onLine === "function";
     // Sortie de node --test : seuls les échecs et le bilan sont renvoyés au modèle.
     const tap = createTapDigest();
+    // Diagnostics selene / luau-lsp : comptés par règle et par fichier si la sortie est coupée.
+    const lint = createLintDigest();
     // Relevé des lignes d'erreur hors du début gardé : { offset, text }.
     const middleErrors = [];
     let scan = "";
@@ -110,6 +113,7 @@ function createCollector(onLine, { logRoot = null } = {}) {
                 fullChars += text.length;
             }
             tap.push(text);
+            lint.push(text);
             scanErrors(text);
 
             if (head.length < HEAD_CHARS) head += text.slice(0, HEAD_CHARS - head.length);
@@ -152,6 +156,8 @@ function createCollector(onLine, { logRoot = null } = {}) {
             let marker = lost.length
                 ? `[... ${omitted} caractères omis ; lignes d'erreur de cette partie :]\n${lost.join("\n")}\n[... fin des lignes d'erreur omises ...]`
                 : `[... ${omitted} caractères omis ...]`;
+            const digest = lint.render();
+            if (digest) marker += `\n${digest}`;
             const log = writeLog(logRoot, full.join(""), fullChars < total);
             if (log) marker += `\n[sortie complète : ${log} (read_file avec une plage, ou search_files)]`;
 
