@@ -13,7 +13,7 @@ const preferences = require("../src/core/preferences");
 const { createSettingsPanel } = require("../src/gui/settings-panel");
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "fs-prefs-"));
-const KEYS = ["dataDir", "defaultAgentId", "autoCompactPercent", "maxAgentTurns", "firstByteTimeoutMs", "idleTimeoutMs", "mcpToolTimeoutMs", "optim", "includeLearnedTopics", "resumeInProject"];
+const KEYS = ["dataDir", "defaultAgentId", "autoCompactPercent", "maxAgentTurns", "firstByteTimeoutMs", "idleTimeoutMs", "mcpToolTimeoutMs", "optim", "includeLearnedTopics", "resumeInProject", "sessionMaxRequests", "sessionMaxChars"];
 const saved = { config: Object.fromEntries(KEYS.map((key) => [key, CONFIG[key]])), model: state.model, mode: permissionsMode.get() };
 const AGENTS = [{ id: -1002, name: "Modèle A" }, { id: 7, name: "Modèle B" }];
 const ENV = {};

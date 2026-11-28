@@ -29,6 +29,10 @@ const CONFIG = {
     // Boucle d'outils client : 0 = sans limite, sinon confirmation toutes les N rondes.
     maxAgentTurns: envInt("FS_MAX_AGENT_TURNS", 0),
 
+    // Budget de session : avertissement (puis confirmation dans la boucle d'outils) au-delà ; 0 = sans limite.
+    sessionMaxRequests: envInt("FS_SESSION_MAX_REQUESTS", 0),
+    sessionMaxChars: envInt("FS_SESSION_MAX_CHARS", 0),
+
     // Compaction automatique (POST /chats/{id}/context) dès ce % de contexte mesuré ; 0 = désactivée.
     autoCompactPercent: envInt("FS_AUTO_COMPACT", 85),
 

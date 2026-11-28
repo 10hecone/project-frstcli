@@ -220,6 +220,9 @@ function limitCalls(calls) {
 // Conversation
 // ---------------------------------------------------------------------------
 
+// Seuils du budget de session (0 = sans limite).
+const budgetLimits = () => ({ requests: CONFIG.sessionMaxRequests, chars: CONFIG.sessionMaxChars });
+
 /** Envoie les résultats d'une ronde ; spinner jusqu'au premier morceau de texte. */
 async function sendResults(chatId, results, onDelta) {
     const spin = ui.spinner("Réflexion");
@@ -366,6 +369,12 @@ async function send(input, { onDelta, onToolCalls, readOnly = false } = {}) {
                 maxRounds += step;
             }
 
+            const budget = cost.checkBudget(api.usage, budgetLimits());
+            if (budget && !(await ui.confirm(`${budget} Continuer ?`))) {
+                ui.warn("Arrêt demandé : les derniers appels d'outils n'ont pas été exécutés.");
+                break;
+            }
+
             if (onToolCalls) onToolCalls(turn.toolCalls);
             const calls = limitCalls(turn.toolCalls);
             const results = fitOutputs(await executeCalls(calls, clientTools));
@@ -395,6 +404,8 @@ async function send(input, { onDelta, onToolCalls, readOnly = false } = {}) {
     compact.refreshContextUsage();
     reportChanges(changesBefore);
     cost.recordMessage(input, usageBefore, api.usage);
+    const budget = cost.checkBudget(api.usage, budgetLimits());
+    if (budget) ui.warn(budget);
     // Le coût n'est affiché que si des outils ont multiplié les requêtes.
     if (rounds > 0) reportUsage(usageBefore);
 

@@ -10,6 +10,7 @@ const CHARS_PER_TOKEN = 3.5;
 
 const messages = [];
 const tools = new Map();
+const warned = new Set();
 
 const fmt = n => Math.round(n).toLocaleString("fr-FR");
 
@@ -36,6 +37,23 @@ function recordMessage(input, before, after) {
     if (messages.length > MAX_MESSAGES) messages.shift();
 }
 
+/**
+ * Budget de session (CONFIG.sessionMaxRequests, CONFIG.sessionMaxChars ; 0 = sans limite).
+ * Renvoie le texte d'avertissement la première fois qu'un seuil est franchi, sinon null.
+ */
+function checkBudget(usage, limits) {
+    const over = [];
+    if (limits.requests > 0 && usage.requests >= limits.requests && !warned.has("requests")) {
+        warned.add("requests");
+        over.push(`${fmt(usage.requests)} requêtes (seuil ${fmt(limits.requests)})`);
+    }
+    if (limits.chars > 0 && usage.chars >= limits.chars && !warned.has("chars")) {
+        warned.add("chars");
+        over.push(`${fmt(usage.chars)} caractères envoyés (seuil ${fmt(limits.chars)})`);
+    }
+    return over.length ? `Budget de session dépassé : ${over.join(", ")}. Détail : /cost.` : null;
+}
+
 /** Lignes affichées par /cost. */
 function describeCost() {
     if (!messages.length) return ["Aucun message envoyé pendant cette session."];
@@ -55,6 +73,7 @@ function describeCost() {
 function resetCost() {
     messages.length = 0;
     tools.clear();
+    warned.clear();
 }
 
-module.exports = { recordTools, recordMessage, describeCost, resetCost };
+module.exports = { recordTools, recordMessage, describeCost, resetCost, checkBudget };

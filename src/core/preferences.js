@@ -86,6 +86,30 @@ const FIELDS = [
         apply: direct("maxAgentTurns")
     },
     {
+        key: "sessionMaxRequests",
+        label: "Budget de session : requêtes",
+        hint: "Avertit puis demande confirmation au-delà de ce nombre de requêtes ; 0 = sans limite.",
+        type: "number",
+        min: 0,
+        max: 10000,
+        default: 0,
+        env: "FS_SESSION_MAX_REQUESTS",
+        apply: direct("sessionMaxRequests")
+    },
+    {
+        key: "sessionMaxKChars",
+        label: "Budget de session : milliers de caractères envoyés",
+        hint: "Avertit puis demande confirmation au-delà ; 0 = sans limite.",
+        type: "number",
+        min: 0,
+        max: 100000,
+        default: 0,
+        env: "FS_SESSION_MAX_CHARS",
+        apply: (value) => {
+            CONFIG.sessionMaxChars = value * 1000;
+        }
+    },
+    {
         key: "firstByteTimeoutSeconds",
         label: "Délai de première réponse (s)",
         type: "number",
