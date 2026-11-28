@@ -261,11 +261,14 @@ async function handleCommand(input) {
     case "/init": {
       if (!requireFolder()) break;
 
-      const { initInstructions, initRobloxSettings } = require("../project/instructions");
+      const { initInstructions, initRobloxSettings, detectProjectKinds } = require("../project/instructions");
       const { detectPackageInfo } = require("../project/package-info");
-      const { testCommand } = await detectPackageInfo(workspace.root);
-      const roblox = value === "roblox";
-      const result = await initInstructions(workspace.root, { testCommand, roblox });
+      const kinds = await detectProjectKinds(workspace.root);
+      const testCommand = (await detectPackageInfo(workspace.root)).testCommand || (kinds.includes("python") ? "python -m pytest" : null);
+      // /init roblox force le préréglage ; sinon il suit les fichiers trouvés (default.project.json, wally.toml…).
+      const roblox = value === "roblox" || kinds.includes("roblox");
+      if (kinds.length) ui.info(`Projet détecté : ${kinds.join(", ")}.`);
+      const result = await initInstructions(workspace.root, { testCommand, roblox, kinds });
       ui.info(
         result.created
           ? `FRSTCLI.md créé : ${result.path}. Complète-le, il sera lu au début de chaque conversation.`

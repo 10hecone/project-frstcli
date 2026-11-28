@@ -125,7 +125,7 @@ Légende : **P0** urgent, **P1** prioritaire, **P2** utile, **P3** plus tard. Ef
 
 ### 4.3 Prise en main
 
-- [ ] **`/init` guidé** (S) : détecte le type de projet (Node, Roblox/Rojo, Python…) et écrit un `FRSTCLI.md` adapté.
+- [x] **`/init` guidé** (S) : détecte le type de projet (Node, Roblox/Rojo, Python…) et écrit un `FRSTCLI.md` adapté. **Fait :** fait : `detectProjectKinds` (`project/instructions.js`) repère Roblox, Node et Python à la racine ; `/init` ajoute les sections correspondantes à FRSTCLI.md, `python -m pytest` comme commande de test par défaut en Python, et applique le préréglage Roblox (hooks) dès qu'un marqueur Roblox est présent
 - [x] **`/doctor`** (S) : Node, Git, shell, `rg`, Rojo, selene, connexion API, serveurs MCP, droits d'écriture. **Fait :** fait : `cli/doctor.js` (CLI et TUI) ; programmes testés avec `--version` (absent = avertissement), fichier témoin pour l'écriture, `listAgents({ refresh })` pour l'API ; serveurs MCP listés sans connexion. Pas de bouton dans la GUI
 - [ ] **Exemples par type de projet** dans le README (S), dont un exemple Roblox complet.
 - [ ] **Mise à jour automatique** de l'application (M) : `electron-updater` et vérification de version pour la CLI.

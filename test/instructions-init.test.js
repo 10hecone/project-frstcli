@@ -6,7 +6,7 @@ const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 
-const { initInstructions, initRobloxSettings } = require("../src/project/instructions");
+const { initInstructions, initRobloxSettings, detectProjectKinds, template } = require("../src/project/instructions");
 const { normalizeSettings, matches } = require("../src/core/hooks");
 
 test("/init roblox : section Roblox et hooks Luau valides, sans rien écraser", async () => {
@@ -31,4 +31,20 @@ test("/init roblox : section Roblox et hooks Luau valides, sans rien écraser", 
     await fs.rm(path.join(dir, "FRSTCLI.md"));
     await initInstructions(dir, {});
     assert.ok(!(await fs.readFile(path.join(dir, "FRSTCLI.md"), "utf8")).includes("Roblox"));
+});
+
+test("/init guidé : types de projet détectés et sections correspondantes", async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "frst-kinds-"));
+    assert.deepEqual(await detectProjectKinds(dir), []);
+    await fs.writeFile(path.join(dir, "package.json"), "{}");
+    await fs.writeFile(path.join(dir, "requirements.txt"), "");
+    await fs.writeFile(path.join(dir, "wally.toml"), "");
+    const kinds = await detectProjectKinds(dir);
+    assert.deepEqual(kinds, ["roblox", "node", "python"]);
+
+    const text = template({ kinds });
+    assert.match(text, /## Roblox/);
+    assert.match(text, /## Node/);
+    assert.match(text, /## Python/);
+    assert.doesNotMatch(template({ kinds: ["node"] }), /## Python|## Roblox/);
 });

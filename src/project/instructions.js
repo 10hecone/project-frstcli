@@ -15,6 +15,41 @@ const ROBLOX_SECTION = [
     ""
 ];
 
+// Sections ajoutées selon le type de projet détecté par /init.
+const NODE_SECTION = [
+    "## Node",
+    "- Dépendances : package.json (ne pas modifier node_modules/ ni le fichier de verrouillage à la main)",
+    ""
+];
+
+const PYTHON_SECTION = [
+    "## Python",
+    "- Environnement virtuel du projet ; dépendances dans pyproject.toml ou requirements.txt",
+    ""
+];
+
+// Fichiers qui signalent chaque type de projet (à la racine).
+const PROJECT_MARKERS = {
+    roblox: ["default.project.json", "wally.toml", "selene.toml", ".luaurc", "aftman.toml", "rokit.toml"],
+    node: ["package.json"],
+    python: ["pyproject.toml", "requirements.txt", "setup.py"]
+};
+
+/** Types de projet détectés à la racine : sous-ensemble de ["roblox", "node", "python"]. */
+async function detectProjectKinds(workspace) {
+    const kinds = [];
+    for (const [kind, files] of Object.entries(PROJECT_MARKERS)) {
+        for (const name of files) {
+            const found = await fs.access(path.join(workspace, name)).then(() => true, () => false);
+            if (found) {
+                kinds.push(kind);
+                break;
+            }
+        }
+    }
+    return kinds;
+}
+
 // Hooks écrits par /init roblox dans .frst/settings.json (approuvés au premier lancement).
 const ROBLOX_HOOKS = {
     PostToolUse: [
@@ -37,7 +72,7 @@ async function initRobloxSettings(workspace) {
     }
 }
 
-function template({ testCommand, roblox = false } = {}) {
+function template({ testCommand, roblox = false, kinds = [] } = {}) {
     return [
         "# Instructions du projet",
         "",
@@ -47,7 +82,9 @@ function template({ testCommand, roblox = false } = {}) {
         "## Commandes",
         `- Tests : ${testCommand || "(à compléter)"}`,
         "",
-        ...(roblox ? ROBLOX_SECTION : []),
+        ...(roblox || kinds.includes("roblox") ? ROBLOX_SECTION : []),
+        ...(kinds.includes("node") ? NODE_SECTION : []),
+        ...(kinds.includes("python") ? PYTHON_SECTION : []),
         "## Conventions",
         "- Langue des messages et commentaires : français",
         "- Format des commits : `prefixe: description en minuscules`",
@@ -134,6 +171,7 @@ module.exports = {
     loadInstructions,
     instructionsBlock,
     initRobloxSettings,
+    detectProjectKinds,
     ROBLOX_HOOKS,
     initInstructions,
     template
