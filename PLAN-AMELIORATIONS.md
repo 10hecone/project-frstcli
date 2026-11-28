@@ -151,7 +151,7 @@ Légende : **P0** urgent, **P1** prioritaire, **P2** utile, **P3** plus tard. Ef
 ### 5.3 Mesurer le coût
 
 - [ ] **Usage réel** (M) : demander à l'API France Student d'exposer `tokenUsage` dans `completed` (le champ existe dans l'exemple `response.created`) ; en attendant, garder l'estimation.
-- [ ] **`/cost`** (S) : coût de la session par message et par outil (quel outil a envoyé le plus de caractères).
+- [x] **`/cost`** (S) : coût de la session par message et par outil (quel outil a envoyé le plus de caractères). **Fait :** fait : `core/cost.js` alimenté par `chat.send` (par message : requêtes et caractères ; par outil : caractères des résultats après `fitOutputs`, part en %). Estimation en tokens (÷ 3,5) : les vrais tokens restent dans `/usage` quand l'API les fournit
 - [ ] **Budget par session** (S) : seuil configurable qui avertit (ou demande confirmation) au-delà de N requêtes ou de X caractères.
 - [ ] **Banc fiable** (M) : 5 sessions par variante, tâches contraintes, et ajout de tâches Roblox (corriger un script Luau, ajouter un son, brancher une UI) au banc `bench-conso`.
 
@@ -186,7 +186,7 @@ Légende : **P0** urgent, **P1** prioritaire, **P2** utile, **P3** plus tard. Ef
 | Mode headless `-p` | ❌ | 4.1 |
 | Checkpoints / rewind | ⚠️ `/undo` par modification | 3.2 |
 | Images dans la conversation | ✅ GUI et TUI, même tour | 2.2 |
-| `/doctor`, `/cost` | ⚠️ `/doctor` fait, `/cost` à faire | 4.3, 5.3 |
+| `/doctor`, `/cost` | ✅ CLI et TUI | 4.3, 5.3 |
 | Usage réel en tokens | ❌ (dépend de l'API) | 5.3 |
 
 ---

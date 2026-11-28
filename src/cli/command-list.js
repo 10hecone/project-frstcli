@@ -32,6 +32,7 @@ const COMMANDS = [
     ["/chat-id [n|id]", "Voir le chat ID / reprendre une conversation"],
     ["/history [all]", "Dernières conversations (id + titre)"],
     ["/messages", "Messages de la conversation (session)"],
+    ["/cost", "Coût de la session par message et par outil"],
     ["/usage", "Consommation : session, conversation, limites du compte"],
     ["/model [nom]", "Lister les agents de l'API / changer d'agent"],
     ["/web on|off", "Recherche web (chat normal)"],

@@ -4,6 +4,7 @@ const { state, record, activateConversation } = require("../state");
 const { CONFIG } = require("../config");
 const { ui } = require("../ui-bridge");
 const api = require("../api/api");
+const cost = require("./cost");
 const mcpImages = require("../mcp/images");
 const shortContext = require("../project/short-context");
 const conversations = require("../project/conversations");
@@ -368,6 +369,7 @@ async function send(input, { onDelta, onToolCalls, readOnly = false } = {}) {
             if (onToolCalls) onToolCalls(turn.toolCalls);
             const calls = limitCalls(turn.toolCalls);
             const results = fitOutputs(await executeCalls(calls, clientTools));
+            cost.recordTools(calls, results);
             rounds++;
             turn = await sendResults(turn.chatId ?? state.chatId, results, onDelta);
             texts.push(turn.text);
@@ -392,6 +394,7 @@ async function send(input, { onDelta, onToolCalls, readOnly = false } = {}) {
     // Pourcentage de contexte affiché dans la barre d'état : mis à jour sans attendre.
     compact.refreshContextUsage();
     reportChanges(changesBefore);
+    cost.recordMessage(input, usageBefore, api.usage);
     // Le coût n'est affiché que si des outils ont multiplié les requêtes.
     if (rounds > 0) reportUsage(usageBefore);
 

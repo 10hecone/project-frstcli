@@ -693,6 +693,13 @@ async function handleCommand(input) {
       break;
     }
 
+    case "/cost": {
+      const { describeCost } = require("../core/cost");
+      ui.print(c.bold("Coût de la session"));
+      describeCost().forEach((line) => ui.print(`  ${line}`));
+      break;
+    }
+
     case "/usage": {
       const api = require("../api/api");
       const account = require("../api/account");
