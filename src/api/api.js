@@ -4,6 +4,7 @@ const { CONFIG } = require("../config");
 const { state } = require("../state");
 const { ui } = require("../ui-bridge");
 const { auth, getAccessToken } = require("./auth");
+const { explainErrorCode, codeFromBody } = require("./error-codes");
 
 const fmt = n => Number(n).toLocaleString("fr-FR");
 const MAX_REQUEST_FAILURES = 2;
@@ -184,8 +185,8 @@ async function withRetry(attempt, { noRetry = new Set() } = {}) {
             // Budget de chat épuisé : inutile de relancer avant la réinitialisation.
             // Limite quotidienne de nouvelles conversations : même cas, la relance échouerait aussi.
             const quotaPattern = CONFIG.optim ? /budget exhausted|limit reached/i : /budget exhausted/i;
-            if (status === 429 && quotaPattern.test(String(error.message))) {
-                const reset = /Reset at (\S+?Z)/.exec(String(error.message))?.[1];
+            if (status === 429 && quotaPattern.test(String(error.rawMessage ?? error.message))) {
+                const reset = /Reset at (\S+?Z)/.exec(String(error.rawMessage ?? error.message))?.[1];
                 const when = reset ? new Date(reset) : null;
                 const label = when && !Number.isNaN(when.getTime())
                     ? ` jusqu'au ${when.toLocaleString("fr-FR")}`
@@ -291,6 +292,7 @@ async function sendToolResults(chatId, results, options = {}) {
             error.message = `Un flux était encore actif sur ce chat (arrêt demandé). Renvoyez un message pour continuer. ${error.message}`;
             throw error;
         }
+        if (error.explained) throw error;
         if (error.status === 409 || error.upstreamStatus === 409) {
             error.message = `Aucun appel d'outil en attente sur ce chat (bug du client). ${error.message}`;
             throw error;
@@ -482,6 +484,9 @@ async function streamOnce(request, options) {
             const text = await response.text();
             const error = new Error(`HTTP ${response.status}: ${text.slice(0, 1200)}`);
             error.status = response.status;
+            const bodyCode = codeFromBody(text);
+            if (bodyCode) error.code = bodyCode;
+            explainErrorCode(error);
             if (isStreamActiveError(response.status, text)) {
                 // Flux orphelin côté serveur : on l'arrête, withRetry relance après un délai.
                 error.code = "STREAM_ACTIVE";
@@ -669,7 +674,7 @@ async function readSse(reader, { armIdle, onEvent }) {
         if (typeof retryable === "boolean") error.retryable = retryable;
         // Violation de politique : jamais de relance (risque de suspension du compte).
         if (/POLICY/i.test(String(code ?? ""))) error.retryable = false;
-        throw error;
+        throw explainErrorCode(error);
     }
 
     return { completed };

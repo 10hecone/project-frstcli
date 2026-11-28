@@ -88,7 +88,7 @@ Légende : **P0** urgent, **P1** prioritaire, **P2** utile, **P3** plus tard. Ef
 ### 3.2 Robustesse
 
 - [ ] **Reprise de flux SSE** (M) : `docs/sdkapi.md` décrit `GET /chats/{chatId}/stream` avec `Last-Event-ID`. Vérifier qu'il est utilisé après une coupure, au lieu de perdre la réponse.
-- [ ] **Codes d'erreur stables** (S) : messages clairs et action proposée pour `CHAT_LOCKED`, `UPSTREAM_TIMEOUT`, `STREAM_LEASE_LOST`, `GENERATION_INTERRUPTED`…
+- [x] **Codes d'erreur stables** (S) : messages clairs et action proposée pour `CHAT_LOCKED`, `UPSTREAM_TIMEOUT`, `STREAM_LEASE_LOST`, `GENERATION_INTERRUPTED`… **Fait :** `src/api/error-codes.js` (13 codes de `docs/sdkapi.md`), appliqué aux erreurs SSE et aux corps JSON des réponses HTTP ; relances inchangées.
 - [x] **`edit_file` plus tolérant** (S) : `BUGS.md` signale « old_string et new_string sont identiques » ; répondre « aucune modification nécessaire » sans erreur. **Fait :** fait : `edit-file.js` renvoie « Rien à modifier » sans erreur quand old = new
 - [ ] **Points de contrôle** (M) : `/undo` annule une modification ; ajouter `/rewind` qui revient à l'état d'avant un message entier (fichiers + conversation), comme les checkpoints de Claude Code.
 - [ ] **État par fenêtre** (L) : `src/state.js` est global ; prérequis pour ouvrir une fenêtre par dossier.

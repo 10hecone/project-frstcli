@@ -27,6 +27,7 @@ Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - `/init` guidé : détecte Roblox, Node et Python et écrit les sections adaptées dans `FRSTCLI.md` ; préréglage Roblox appliqué automatiquement.
 - Console Roblox Studio résumée dans les résultats MCP : les erreurs répétées sont regroupées avec « [xN] » (horodatage ignoré) et seule la pile d'appel de la première occurrence est gardée (`src/mcp/studio-console.js`).
 - `/assets` : inventaire des `rbxassetid://` du code, identifiants écrits à plusieurs endroits et absents du fichier de référence (`assets.json`, `Assets.luau` ou `Assets.lua`).
+- Codes d'erreur stables de l'API (`CHAT_LOCKED`, `UPSTREAM_TIMEOUT`, `STREAM_LEASE_LOST`, `GENERATION_INTERRUPTED`…) : message clair et action proposée au lieu du JSON brut ; le message d'origine reste dans `error.rawMessage` (`src/api/error-codes.js`).
 - Images des outils MCP dans la TUI : jointes aux résultats d'outils du même tour, comme dans l'application (envoi par fichier temporaire, `mcpImages.fileUploader`).
 
 ## [Non publié] — images des outils MCP (application)
