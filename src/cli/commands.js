@@ -282,6 +282,21 @@ async function handleCommand(input) {
       break;
     }
 
+    case "/doctor": {
+      const { diagnose } = require("./doctor");
+      const spin = ui.spinner("Vérification de l'environnement");
+      let rows;
+      try {
+        rows = await diagnose(workspace.root);
+      } finally {
+        spin.stop();
+      }
+      const mark = { ok: c.green("ok"), warn: c.yellow("!!"), fail: c.red("KO") };
+      ui.print(c.bold("Diagnostic"));
+      for (const row of rows) ui.print(`  ${mark[row.status]} ${row.label.padEnd(9)} ${row.detail}`);
+      break;
+    }
+
     case "/plan": {
       if (!requireFolder()) break;
 

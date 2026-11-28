@@ -13,6 +13,7 @@ const COMMANDS = [
     ["/read <fichier>", "Lire localement un fichier"],
     ["/index [force|show]", "Résumer le projet avec l'IA (RESUME.md) / l'afficher"],
     ["/init", "Créer FRSTCLI.md (instructions du projet) ; /init roblox ajoute les hooks Luau"],
+    ["/doctor", "Vérifier l'environnement (Node, Git, rg, outils Roblox, shell, API, MCP)"],
     ["/plan <demande>", "Plan en lecture seule, sans modification"],
     ["/resume [n|id]", "Reprendre une session du dossier (sélecteur sans argument)"],
     ["/undo", "Annuler la dernière modification"],

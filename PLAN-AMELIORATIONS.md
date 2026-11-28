@@ -126,7 +126,7 @@ Légende : **P0** urgent, **P1** prioritaire, **P2** utile, **P3** plus tard. Ef
 ### 4.3 Prise en main
 
 - [ ] **`/init` guidé** (S) : détecte le type de projet (Node, Roblox/Rojo, Python…) et écrit un `FRSTCLI.md` adapté.
-- [ ] **`/doctor`** (S) : Node, Git, shell, `rg`, Rojo, selene, connexion API, serveurs MCP, droits d'écriture.
+- [x] **`/doctor`** (S) : Node, Git, shell, `rg`, Rojo, selene, connexion API, serveurs MCP, droits d'écriture. **Fait :** fait : `cli/doctor.js` (CLI et TUI) ; programmes testés avec `--version` (absent = avertissement), fichier témoin pour l'écriture, `listAgents({ refresh })` pour l'API ; serveurs MCP listés sans connexion. Pas de bouton dans la GUI
 - [ ] **Exemples par type de projet** dans le README (S), dont un exemple Roblox complet.
 - [ ] **Mise à jour automatique** de l'application (M) : `electron-updater` et vérification de version pour la CLI.
 
@@ -186,7 +186,7 @@ Légende : **P0** urgent, **P1** prioritaire, **P2** utile, **P3** plus tard. Ef
 | Mode headless `-p` | ❌ | 4.1 |
 | Checkpoints / rewind | ⚠️ `/undo` par modification | 3.2 |
 | Images dans la conversation | ✅ GUI et TUI, même tour | 2.2 |
-| `/doctor`, `/cost` | ❌ | 4.3, 5.3 |
+| `/doctor`, `/cost` | ⚠️ `/doctor` fait, `/cost` à faire | 4.3, 5.3 |
 | Usage réel en tokens | ❌ (dépend de l'API) | 5.3 |
 
 ---

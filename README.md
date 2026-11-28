@@ -149,6 +149,7 @@ $ cd mon-projet && frst
 | `/read <fichier>` | Affiche un fichier |
 | `/index [force\|show]` | Résume le projet avec l'IA et enregistre `RESUME.md` (`force` refait tout, `show` l'affiche) |
 | `/init [roblox]` | Crée `FRSTCLI.md` (instructions du projet), sans écraser un fichier existant ; `roblox` ajoute les hooks Luau (voir Hooks) |
+| `/doctor` | Vérifie l'environnement : Node, Git, `rg`, Rojo, selene, StyLua, luau-lsp (`--version`), shell, droits d'écriture, connexion API et serveurs MCP configurés |
 | `/memory [open]` | `FRSTCLI.md` chargés, notes et dernières actions ; `open` ouvre `FRSTCLI.md` |
 | `/remember <texte>` | Ajoute une note au projet |
 | `/forget <n\|all>` | Supprime une note du projet (ou toutes) |
