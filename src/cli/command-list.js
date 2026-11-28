@@ -33,6 +33,7 @@ const COMMANDS = [
     ["/history [all]", "Dernières conversations (id + titre)"],
     ["/messages", "Messages de la conversation (session)"],
     ["/cost", "Coût de la session par message et par outil"],
+    ["/assets", "Identifiants rbxassetid:// du code : doublons et absents du fichier de référence"],
     ["/usage", "Consommation : session, conversation, limites du compte"],
     ["/model [nom]", "Lister les agents de l'API / changer d'agent"],
     ["/web on|off", "Recherche web (chat normal)"],

@@ -702,6 +702,13 @@ async function handleCommand(input) {
       break;
     }
 
+    case "/assets": {
+      if (!requireFolder()) break;
+      const { scanAssets, describeAssets } = require("../project/assets");
+      ui.print([c.bold("Assets Roblox"), ...describeAssets(await scanAssets(workspace.root)).map((line) => `  ${line}`)]);
+      break;
+    }
+
     case "/usage": {
       const api = require("../api/api");
       const account = require("../api/account");

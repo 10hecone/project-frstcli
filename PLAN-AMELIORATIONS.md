@@ -60,7 +60,7 @@ Légende : **P0** urgent, **P1** prioritaire, **P2** utile, **P3** plus tard. Ef
 - [ ] **Images vues par le modèle** (M) : commande virtuelle `view-image <chemin>` qui met l'image dans la file Files v2 (même mécanisme que `mcp/images.js`).
 - [ ] **Pipeline d'assets local** (M) : commandes connues pour `magick`/`ffmpeg` (redimensionner, convertir, sprite sheets) avec confirmation, sorties dans un dossier `assets/` du projet.
 - [ ] **Publication via Roblox Open Cloud** (L) : commande `asset upload <fichier>` (décal, audio, modèle) qui renvoie l'`rbxassetid://` ; clé API stockée hors projet, jamais dans l'environnement des commandes (`filterEnv` la retire déjà si son nom contient `KEY`).
-- [ ] **Inventaire des assets** (S) : `/assets` liste les identifiants `rbxassetid://` trouvés dans le code et signale ceux qui sont dupliqués ou absents du fichier de référence.
+- [x] **Inventaire des assets** (S) : `/assets` liste les identifiants `rbxassetid://` trouvés dans le code et signale ceux qui sont dupliqués ou absents du fichier de référence. **Fait :** `/assets` (`src/project/assets.js`) : doublons avec emplacements, absents de `assets.json` / `Assets.luau` / `Assets.lua`.
 - [ ] **Gros fichiers `.rbxlx`** (M) : recherche ciblée (par nom d'instance) plutôt que lecture ; conseiller le format Rojo (fichiers séparés) dans l'aide.
 
 ### 2.4 Sons
