@@ -2,13 +2,23 @@
 
 Toutes les modifications notables de FranceStudent Code sont listées ici.
 
-Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Le dépôt n'a encore aucun tag git : `package.json` indique la version 1.0.0 et les sections sont découpées par période. Les hash entre parenthèses renvoient aux commits de la branche `dev`.
+Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Seule la version 1.0.0 a un tag git (`v1.0.0`) ; `package.json` est en 1.0.3 et les sections suivantes sont découpées par période. Les hash entre parenthèses des anciennes sections renvoient aux commits de l'ancienne branche `dev`.
+
+## [Non publié] — nettoyage et plan d'améliorations (branche `main`)
+
+### Retiré
+
+- Affichage des sous-agents (TUI, GUI, mode classique) : le moteur `delegate` avait déjà été retiré, cet affichage ne servait plus.
+
+### Modifié
+
+- Échap interrompt la tâche en cours dans la TUI (comme Ctrl+C) ; sans tâche en cours, il efface toujours la saisie.
 
 ## [Non publié] — images des outils MCP (application)
 
 ### Ajouté
 
-- Une image renvoyée par `mcp-call run` (png, jpeg, gif, webp, bmp) est gardée en mémoire (4 au plus par message) puis jointe au **message suivant** de l'utilisateur comme pièce jointe Files v2, avec le même envoi que le collage. L'IA la voit donc au tour d'après, pas dans le même tour. Seulement dans l'application : la TUI garde « non transmise ». La file est vidée au changement de chat, de dossier et de thread. Voir `TASK-MCP-IMAGES.md`.
+- Une image renvoyée par `mcp-call run` (png, jpeg, gif, webp, bmp) est gardée en mémoire (4 au plus par message) puis jointe au **message suivant** de l'utilisateur comme pièce jointe Files v2, avec le même envoi que le collage. L'IA la voit donc au tour d'après, pas dans le même tour. Seulement dans l'application : la TUI garde « non transmise ». La file est vidée au changement de chat, de dossier et de thread. Depuis, les images sont jointes aux résultats d'outils du même tour (renvoi sans images si le serveur les refuse).
 
 ## [Non publié] — import de skills (application)
 
