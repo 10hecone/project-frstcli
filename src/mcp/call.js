@@ -9,6 +9,7 @@ const { McpClientError } = require("./client");
 const { redact: defaultRedact } = require("./redact");
 const { PROGRAM, SUBCOMMANDS, GENERAL_USAGE, isSubcommand, usageOf, parseMcpArgs } = require("./policy");
 const images = require("./images");
+const { summarizeStudioConsole } = require("./studio-console");
 
 /*
  * Exécution de `mcp-call` (commande interne de run_command, pas un binaire).
@@ -158,7 +159,7 @@ function formatBlock(block, onImage) {
     if (!block || typeof block !== "object") return "";
     switch (block.type) {
         case "text":
-            return cleanText(block.text);
+            return summarizeStudioConsole(cleanText(block.text)).text;
         case "image":
         case "audio": {
             const kept = block.type === "image" && onImage && onImage(block);
