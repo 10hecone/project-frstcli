@@ -23,6 +23,7 @@ Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - `/doctor` : Node, Git, `rg`, outils Roblox (`--version`), shell, droits d'écriture, connexion API, serveurs MCP configurés.
 - `/cost` : caractères envoyés par message et par outil pendant la session (`core/cost.js`), pour repérer l'outil qui remplit le contexte.
 - `mcp.json` : champ `toolTimeouts` (délai par outil, 10 min au plus), utile pour un test en jeu Roblox Studio plus long que les 120 s par défaut.
+- Barre d'état (TUI et application) : « Rojo : démarrage » puis « Rojo : connecté » quand `rojo serve` tourne en arrière-plan.
 - Images des outils MCP dans la TUI : jointes aux résultats d'outils du même tour, comme dans l'application (envoi par fichier temporaire, `mcpImages.fileUploader`).
 
 ## [Non publié] — images des outils MCP (application)

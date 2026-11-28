@@ -136,6 +136,7 @@ export function App({
             model={status.model}
             workspace={status.workspace}
             jobs={status.jobs}
+            rojo={status.rojo}
             usage={status.usage}
             context={status.context}
             branch={status.branch}

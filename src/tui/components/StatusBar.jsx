@@ -51,6 +51,7 @@ export function StatusBar({
     model = null,
     workspace = null,
     jobs = 0,
+    rojo = null,
     usage = null,
     context = null,
     branch = null,
@@ -70,6 +71,7 @@ export function StatusBar({
     if (branch) parts.push({ key: "branch", text: `⎇ ${branch}` });
     const activeJobs = Math.max(0, Number(jobs) || 0);
     if (activeJobs > 0) parts.push({ key: "jobs", text: `${activeJobs} job${activeJobs > 1 ? "s" : ""}`, color: "magenta" });
+    if (rojo) parts.push({ key: "rojo", text: `Rojo : ${rojo}`, color: rojo === "connecté" ? "green" : "yellow" });
     const tokens = sessionTokens(usage);
     if (tokens) parts.push({ key: "tokens", text: `${tokens.estimated ? "≈ " : ""}${formatCount(tokens.count)} tokens` });
     const ctx = contextPercent(context);

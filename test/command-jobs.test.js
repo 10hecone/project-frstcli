@@ -44,6 +44,18 @@ test("jobs : au maximum 4 jobs en cours", async () => {
     assert.equal(manager.runningCount(), 0);
 });
 
+test("jobs : rojoState suit rojo serve (démarrage puis connecté)", async () => {
+    const manager = createJobManager();
+    assert.equal(manager.rojoState(), null);
+    const fake = fakeLaunch(["Building..."]);
+    manager.start({ command: "rojo serve default.project.json", launch: fake.launch });
+    assert.equal(manager.rojoState(), "démarrage");
+    fake.control.write("Rojo server listening:");
+    assert.equal(manager.rojoState(), "connecté");
+    await manager.stopAll();
+    assert.equal(manager.rojoState(), null);
+});
+
 test("jobs : job_output ne renvoie que la sortie nouvelle", async () => {
     const manager = createJobManager();
     const fake = fakeLaunch(["ligne A", "ligne B"]);

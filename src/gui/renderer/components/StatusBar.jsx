@@ -25,6 +25,7 @@ export function StatusBar({ status = {}, phase = "ready", onSetMode }) {
             ) : null}
             {status.workspace ? <span title={status.workspace}>{baseName(status.workspace)}</span> : null}
             {status.branch ? <span title="Branche git">⎇ {status.branch}</span> : null}
+            {status.rojo ? <span title="rojo serve en arrière-plan">Rojo : {status.rojo}</span> : null}
             {status.jobs > 0 ? <span>{status.jobs} job(s)</span> : null}
         </div>
     );

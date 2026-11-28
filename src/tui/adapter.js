@@ -261,10 +261,16 @@ function createTuiBackend(store, {
         refreshStatus(extra = {}) {
             let jobs = 0;
             let usage = null;
+            let rojo = null;
             try {
                 jobs = jobSource().runningCount();
             } catch {
                 jobs = 0;
+            }
+            try {
+                rojo = jobSource().rojoState?.() ?? null;
+            } catch {
+                rojo = null;
             }
             try {
                 const source = usageSource();
@@ -279,6 +285,7 @@ function createTuiBackend(store, {
                     model: require("../api/agents").agentName(state.model),
                     workspace: workspaceCore.root,
                     jobs,
+                    rojo,
                     usage,
                     context: typeof state.contextUsagePercent === "number" ? state.contextUsagePercent : null,
                     contextDetails: state.contextDetails || null,

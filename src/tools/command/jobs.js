@@ -61,6 +61,13 @@ function createJobManager({ maxJobs = MAX_JOBS, maxBufferChars = MAX_BUFFER_CHAR
         return [...jobs.values()].filter(isRunning).length;
     }
 
+    // État de `rojo serve` lancé en arrière-plan : « connecté » dès que le serveur écoute, null sans job Rojo.
+    function rojoState() {
+        const job = [...jobs.values()].find(item => isRunning(item) && /\brojo(\.exe)?\s+serve\b/i.test(item.command || ""));
+        if (!job) return null;
+        return /listening/i.test(job.buffer) ? "connecté" : "démarrage";
+    }
+
     // origin : "bg-run" (lancé par l'IA, qu'elle peut lire et arrêter elle-même) ou "client".
     function start({ command, description = null, cwd = ".", origin = "client", launch }) {
         if (typeof launch !== "function") throw new Error("launch doit être une fonction.");
@@ -175,7 +182,7 @@ function createJobManager({ maxJobs = MAX_JOBS, maxBufferChars = MAX_BUFFER_CHAR
         }
     }
 
-    return { start, output, stop, wait, list, stopAll, killAll, runningCount, get: id => summary(get(id)) };
+    return { start, output, stop, wait, list, stopAll, killAll, runningCount, rojoState, get: id => summary(get(id)) };
 }
 
 function statusMessage(job) {
