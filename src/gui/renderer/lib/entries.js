@@ -15,6 +15,12 @@ export function groupEntries(transcript = [], live = null) {
             else items.push({ type: "assistantBlock", id: `block-${entry.id}`, lines: [String(entry.text ?? "")] });
             continue;
         }
+        // Commande slash : un appel à print par ligne. Les sorties consécutives forment un seul cadre.
+        if (entry && entry.type === "print" && !entry.command) {
+            if (last && last.type === "print" && last.merged) last.lines.push(...(entry.lines || []));
+            else items.push({ ...entry, lines: [...(entry.lines || [])], merged: true });
+            continue;
+        }
         items.push(entry);
     }
 

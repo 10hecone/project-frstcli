@@ -17,7 +17,19 @@ function loadRendererModule(relative) {
     return mod.exports;
 }
 
-const { groupActivity, failedSteps, stripAnsi } = loadRendererModule("lib/entries.js");
+const { groupActivity, failedSteps, stripAnsi, groupEntries } = loadRendererModule("lib/entries.js");
+
+test("groupEntries : lignes print consécutives d'une commande slash dans un seul cadre", () => {
+    const items = groupEntries([
+        { id: 1, type: "print", lines: ["Notes"] },
+        { id: 2, type: "print", lines: ["  1. a"] },
+        { id: 3, type: "info", text: "fin" },
+        { id: 4, type: "print", command: true, lines: ["sortie"] }
+    ]);
+    assert.deepEqual(items.map((item) => item.type), ["print", "info", "print"]);
+    assert.deepEqual(items[0].lines, ["Notes", "  1. a"]);
+    assert.equal(items[2].command, true);
+});
 
 test("stripAnsi : couleurs du terminal retirées (sortie de /doctor)", () => {
     assert.equal(stripAnsi("\x1b[1mDiagnostic\x1b[0m"), "Diagnostic");
