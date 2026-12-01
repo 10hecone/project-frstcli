@@ -25,7 +25,7 @@ const COMMANDS = [
     ["/mcp [list|get|add|add-json|remove|enable|disable|reconnect|allow|reset-project-choices]", "Serveurs MCP locaux (/mcp help)"],
     ["/jobs [stop <id>|stop-all]", "Commandes en arrière-plan (liste / arrêt)"],
     ["/tmp [clean]", "Fichiers temporaires (.frst-tmp/) / supprimer ceux qui ne sont pas en cours d'usage"],
-    ["/mode default|acceptEdits|plan", "Mode de permission (aussi Shift+Tab) : confirmer, accepter les écritures, lecture seule"],
+    ["/mode default|acceptEdits|plan|bypassPermissions", "Mode de permission (aussi Shift+Tab) : confirmer, accepter les écritures, lecture seule, accès complet"],
     ["/new", "Nouvelle conversation"],
     ["/compact [consigne]", "Résumer la session et repartir d'une nouvelle conversation"],
     ["/context", "Contexte utilisé, conversation et tours"],

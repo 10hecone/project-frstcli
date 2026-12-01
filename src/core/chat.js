@@ -352,8 +352,8 @@ async function send(input, { onDelta, onToolCalls, readOnly = false } = {}) {
         if (usesSummary) state.compactSummary = null;
         texts.push(turn.text);
 
-        // 0 (par défaut) : aucune limite. Sinon, confirmation toutes les N rondes.
-        const step = CONFIG.maxAgentTurns > 0 ? CONFIG.maxAgentTurns : Infinity;
+        // 0 (par défaut) : aucune limite. Sinon, confirmation toutes les N rondes (jamais en bypassPermissions).
+        const step = CONFIG.maxAgentTurns > 0 && !permissionsMode.bypassesAll() ? CONFIG.maxAgentTurns : Infinity;
         let maxRounds = step;
         for (let round = 1; turn.toolCalls?.length; round++) {
             if (round > maxRounds) {

@@ -10,7 +10,8 @@ const MODES = ["default", "acceptEdits", "plan"];
 const MODE_LABELS = {
     default: "standard",
     acceptEdits: "modifs auto",
-    plan: "plan"
+    plan: "plan",
+    bypassPermissions: "accès complet"
 };
 
 /** Dossier actif { name, path, branch } à partir du chemin du statut ; null sans dossier. */

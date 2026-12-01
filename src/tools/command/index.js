@@ -199,6 +199,8 @@ async function confirmSegments(segments, cwd) {
 
     // safe ou règle enregistrée : pas de question. Sinon o / n / t, jamais l'auto-approbation.
     // PowerShell (alwaysAsk) : o / n seulement, aucune règle possible.
+    // Mode bypassPermissions : aucune question (les refus ci-dessus restent appliqués).
+    if (require("../../core/permissions-mode").bypassesAll()) return { denied: false };
     for (const { segment, verdict } of pending) {
         const { prefix, question } = confirmationOf(segment, verdict);
         const prefixText = prefix ? formatPrefix(prefix) : "";
@@ -324,7 +326,8 @@ async function runInShell(line, shell, toolArgs, description) {
         acceptsEdits: require("../../core/permissions-mode").acceptsEdits()
     });
     if (assessment.level === "deny") return { ...base, denied: true, message: assessment.reason };
-    if (assessment.level === "ask" && !(await confirmShell(display, shell, assessment, toolArgs.background === true))) {
+    const bypass = require("../../core/permissions-mode").bypassesAll();
+    if (assessment.level === "ask" && !bypass && !(await confirmShell(display, shell, assessment, toolArgs.background === true))) {
         return { ...base, denied: true, message: "Action refusée par l'utilisateur. Ne la redemande pas." };
     }
 

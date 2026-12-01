@@ -326,6 +326,8 @@ export async function start(options = launchOptions()) {
         // Préférences de settings.json (modèle, mode, délais…) : avant la restauration de session.
         const prefErrors = await requireCjs("../src/core/preferences.js").applyUserSettings();
         for (const message of prefErrors) backend.error(message);
+        // --dangerously-skip-permissions : prioritaire sur la préférence permissionMode.
+        if (options.skipPermissions) requireCjs("../src/core/permissions-mode.js").set("bypassPermissions");
         result = await session.bootstrap(bootstrapOptions(options));
     } catch (error) {
         result = { ok: false, reason: error && error.message ? error.message : String(error) };

@@ -22,6 +22,17 @@ test("permissionsMode : default au départ, casse ignorée, mode inconnu refusé
         assert.equal(permissionsMode.set("chat"), null);
         assert.equal(permissionsMode.set(undefined), null);
         assert.equal(permissionsMode.get(), "plan");
+
+        // Accès complet : écritures et commandes sans confirmation, hors cycle Shift+Tab.
+        assert.equal(permissionsMode.set("all"), "bypassPermissions");
+        assert.equal(permissionsMode.acceptsEdits(), true);
+        assert.equal(permissionsMode.bypassesAll(), true);
+        assert.equal(permissionsMode.readOnly(), false);
+        assert.equal(permissionsMode.cycle(), "default");
+        assert.equal(permissionsMode.bypassesAll(), false);
+        assert.equal(permissionsMode.cycle(), "acceptEdits");
+        assert.equal(permissionsMode.cycle(), "plan");
+        assert.equal(permissionsMode.cycle(), "default");
     } finally {
         permissionsMode.set("default");
     }

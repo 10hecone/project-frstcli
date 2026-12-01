@@ -40,7 +40,8 @@ const HELP_NOTES = [
   "Dossier : frst travaille dans le dossier où il est lancé (ou `frst <dossier>`). Le modèle y lit, cherche,",
   "édite et lance des commandes ; pour changer de dossier, quitte et relance frst ailleurs.",
   "Modes (Shift+Tab ou /mode) : default confirme écritures et commandes non sûres ; acceptEdits applique",
-  "les écritures sans confirmer (/undo reste possible) ; plan explore en lecture seule, sans rien modifier.",
+  "les écritures sans confirmer (/undo reste possible) ; plan explore en lecture seule, sans rien modifier ;",
+  "bypassPermissions (/mode bypassPermissions ou frst --dangerously-skip-permissions) : accès complet, rien n'est confirmé.",
   "Sessions : chaque lancement ouvre une nouvelle session ; /resume en reprend une du dossier.",
   "Lancement : frst -c (reprendre la dernière session) · frst --resume (choisir) · frst --no-project",
   "(chat sans outils, aucun dossier) · frst --help (toutes les options).",
@@ -528,7 +529,7 @@ async function handleCommand(input) {
       const mode = permissionsMode.set(value);
       if (!mode) {
         ui.info(
-          `Mode : ${permissionsMode.get()} (usage : /mode default|acceptEdits|plan)`,
+          `Mode : ${permissionsMode.get()} (usage : /mode default|acceptEdits|plan|bypassPermissions)`,
         );
         break;
       }
@@ -536,6 +537,9 @@ async function handleCommand(input) {
       ui.info(`Mode : ${mode}`);
       if (mode === "acceptEdits") {
         ui.warn("Les écritures seront appliquées SANS confirmation. /undo reste disponible.");
+      }
+      if (mode === "bypassPermissions") {
+        ui.warn("Accès complet : écritures et commandes lancées SANS AUCUNE confirmation. /mode default pour revenir.");
       }
       break;
     }

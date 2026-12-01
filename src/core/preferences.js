@@ -16,7 +16,7 @@ const path = require("node:path");
 const { CONFIG, KNOWN_MODELS } = require("../config");
 const { userFile, readJson, isObject } = require("./settings");
 
-const PERMISSION_MODES = ["default", "acceptEdits", "plan"];
+const PERMISSION_MODES = ["default", "acceptEdits", "plan", "bypassPermissions"];
 const SHELL_MODES = ["auto", "bash", "powershell", "off"];
 
 const seconds = (key) => (value) => {
@@ -46,7 +46,7 @@ const FIELDS = [
     {
         key: "permissionMode",
         label: "Mode de permission au démarrage",
-        hint: "default : écritures et commandes confirmées ; acceptEdits : écritures acceptées ; plan : lecture seule.",
+        hint: "default : écritures et commandes confirmées ; acceptEdits : écritures acceptées ; plan : lecture seule ; bypassPermissions : accès complet sans confirmation.",
         type: "select",
         options: PERMISSION_MODES.map((value) => ({ value, label: value })),
         default: "default",

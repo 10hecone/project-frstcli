@@ -15,6 +15,8 @@ const USAGE = [
     "  -c, --continue    Reprendre la dernière session du dossier",
     "  -r, --resume      Choisir une session du dossier à reprendre",
     "  --no-project      Chat sans dossier ni outils locaux",
+    "  --dangerously-skip-permissions",
+    "      Accès complet : écritures et commandes sans aucune confirmation",
     "  -h, --help        Afficher cette aide",
     "  -v, --version     Afficher la version",
     "",
@@ -29,7 +31,7 @@ const USAGE = [
  * dir vaut null quand aucun dossier n'est donné (la TUI prend alors process.cwd()).
  */
 function parseLaunchArgs(argv = []) {
-    const options = { dir: null, continue: false, resume: false, noProject: false, help: false, version: false, error: null };
+    const options = { dir: null, continue: false, resume: false, noProject: false, skipPermissions: false, help: false, version: false, error: null };
     const fail = (message) => ({ ...options, error: message });
 
     for (const arg of argv) {
@@ -39,6 +41,7 @@ function parseLaunchArgs(argv = []) {
         else if (value === "-c" || value === "--continue") options.continue = true;
         else if (value === "-r" || value === "--resume") options.resume = true;
         else if (value === "--no-project") options.noProject = true;
+        else if (value === "--dangerously-skip-permissions") options.skipPermissions = true;
         else if (value.startsWith("-") && value !== "-") return fail(`Option inconnue : ${value} (frst --help).`);
         else if (options.dir !== null) return fail(`Un seul dossier attendu (reçu « ${options.dir} » et « ${value} »).`);
         else options.dir = value;
