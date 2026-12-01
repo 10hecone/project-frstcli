@@ -74,6 +74,7 @@ export function App({
     onExit,
     onClear,
     onCycleMode,
+    onCycleModel,
     onHistoryAdd,
     history = [],
     clipboard,
@@ -123,6 +124,7 @@ export function App({
             onExit={onExit}
             onClear={onClear}
             onCycleMode={onCycleMode}
+            onCycleModel={onCycleModel}
             clipboard={clipboard}
             color={color}
             onSubmit={(value) => {
@@ -141,6 +143,7 @@ export function App({
             context={status.context}
             branch={status.branch}
             modeHint={Boolean(onCycleMode)}
+            modelHint={Boolean(onCycleModel)}
             color={color}
         />
     );

@@ -85,8 +85,15 @@ function agentName(id) {
     return agent ? agent.name : String(id);
 }
 
+/** Agent qui suit currentId dans la liste (le premier si currentId est absent), null si la liste est vide. */
+function nextAgent(agents, currentId) {
+    if (!Array.isArray(agents) || !agents.length) return null;
+    const index = agents.findIndex(a => a.id === Number(currentId));
+    return agents[(index + 1) % agents.length];
+}
+
 function resetCache() {
     cache = null;
 }
 
-module.exports = { fetchAgents, listAgents, resolveAgent, agentName, normalize, resetCache };
+module.exports = { fetchAgents, listAgents, resolveAgent, agentName, nextAgent, normalize, resetCache };

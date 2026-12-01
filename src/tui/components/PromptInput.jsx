@@ -56,7 +56,7 @@ function resetNav(nav) {
  * - ↑/↓ changent de ligne, puis parcourent l'historique. Tab complète les commandes slash.
  * - Échap efface. Ctrl+U/K coupent. Ctrl+L appelle onClear. Ctrl+V colle le presse-papiers.
  * - Ctrl+C appelle onInterrupt(); s'il ne renvoie pas true, la saisie est effacée, et un second appui appelle onExit().
- * - Ctrl+D sur une saisie vide appelle onExit(). Shift+Tab appelle onCycleMode() (mode suivant).
+ * - Ctrl+D sur une saisie vide appelle onExit(). Shift+Tab appelle onCycleMode() (mode suivant), Alt+P onCycleModel() (modèle suivant).
  */
 export function PromptInput({
     label = "> ",
@@ -71,6 +71,7 @@ export function PromptInput({
     onExit,
     onClear,
     onCycleMode,
+    onCycleModel,
     clipboard,
     color = true
 }) {
@@ -132,6 +133,12 @@ export function PromptInput({
         // Shift+Tab : mode de permission suivant (avant le menu et la complétion par Tab).
         if (isShiftTab(input, key)) {
             if (onCycleMode) onCycleMode();
+            return;
+        }
+
+        // Alt+P : modèle suivant (la conversation est conservée, comme /model).
+        if (key.meta && (input === "p" || input === "P")) {
+            if (onCycleModel) onCycleModel();
             return;
         }
 

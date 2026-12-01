@@ -241,6 +241,17 @@ export async function start(options = launchOptions()) {
         requireCjs("../src/core/permissions-mode.js").cycle();
         if (typeof backend.refreshStatus === "function") backend.refreshStatus();
     };
+    // Alt+P : agent suivant de la liste de l'API, appliqué par /model <id> (ignoré pendant une tâche).
+    const onCycleModel = async () => {
+        if (running || (store.getState().status || {}).booting) return;
+        try {
+            const agentsApi = requireCjs("../src/api/agents.js");
+            const { agents } = await agentsApi.listAgents();
+            const next = agentsApi.nextAgent(agents, requireCjs("../src/state.js").state.model);
+            if (next) await onSubmit(`/model ${next.id}`);
+        } catch {
+        }
+    };
     const color = colorEnabled(process.env);
 
     const historyFile = requireCjs("../src/tui/history-file.js");
@@ -312,6 +323,7 @@ export async function start(options = launchOptions()) {
             onExit={onExit}
             onClear={onClear}
             onCycleMode={onCycleMode}
+            onCycleModel={onCycleModel}
             history={history}
             onHistoryAdd={onHistoryAdd}
             clipboard={readClipboard}

@@ -56,6 +56,7 @@ export function StatusBar({
     context = null,
     branch = null,
     modeHint = false,
+    modelHint = false,
     color = true
 }) {
     // Hooks avant tout retour anticipé : largeur fixe (colonnes - 1), suivie au redimensionnement.
@@ -65,7 +66,7 @@ export function StatusBar({
     const parts = [];
     // modeHint : rappelle le raccourci qui change de mode (seulement si la saisie le gère).
     if (mode) parts.push({ key: "mode", text: modeHint ? `${mode} (Shift+Tab)` : mode, color: "cyan" });
-    if (model) parts.push({ key: "model", text: String(model) });
+    if (model) parts.push({ key: "model", text: modelHint ? `${model} (Alt+P)` : String(model) });
     const project = projectName(workspace);
     if (project) parts.push({ key: "project", text: project });
     if (branch) parts.push({ key: "branch", text: `⎇ ${branch}` });
